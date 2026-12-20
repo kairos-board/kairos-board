@@ -19,6 +19,7 @@ export interface ProjectRow {
   latest_received_at: string | null;
   last_seen_at: string | null;
   latest_body: string | null;
+  radar_enabled: number;
 }
 
 export interface DayRow {
@@ -28,7 +29,7 @@ export interface DayRow {
   weight_total: number;
 }
 
-const PROJECT_COLUMNS = "id, name, created_at, token_hint, token_created_at, latest_received_at, last_seen_at, latest_body";
+const PROJECT_COLUMNS = "id, name, created_at, token_hint, token_created_at, latest_received_at, last_seen_at, latest_body, radar_enabled";
 
 const esUnique = (e: unknown) => e instanceof Error && /UNIQUE constraint failed/i.test(e.message) && /name_key/.test(e.message);
 
@@ -149,9 +150,15 @@ export async function renameProject(
 
 /** Borra el proyecto y su historial solo si es del usuario (H1-2). */
 export async function deleteProject(db: D1Database, userId: number, id: string): Promise<boolean> {
-  const [, proyectos] = await db.batch([
+  const [, , , proyectos] = await db.batch([
     db
       .prepare("DELETE FROM project_days WHERE project_id = ?1 AND EXISTS (SELECT 1 FROM projects WHERE id = ?1 AND user_id = ?2)")
+      .bind(id, userId),
+    db
+      .prepare("DELETE FROM radar_run_projects WHERE project_id = ?1 AND EXISTS (SELECT 1 FROM projects WHERE id = ?1 AND user_id = ?2)")
+      .bind(id, userId),
+    db
+      .prepare("DELETE FROM radar_topic_usage WHERE project_id = ?1 AND EXISTS (SELECT 1 FROM projects WHERE id = ?1 AND user_id = ?2)")
       .bind(id, userId),
     db.prepare("DELETE FROM projects WHERE id = ?1 AND user_id = ?2").bind(id, userId),
   ]);
@@ -215,23 +222,45 @@ export async function takePushSlot(
  * Guarda el snapshot y el % del día en un batch (transacción). §4.6.
  * `recordDay` false (R3, relojes desfasados): se guarda como último, sin tocar project_days.
  * "gone": el proyecto se borró durante el envío (auditoría QA → 401); el batch no escribe nada.
+ *
+ * Radar (h2-diseno.md §1.6, A3): quien llama prepara las dos variantes (con y sin `dependencies`) y el UPDATE elige
+ * una según `radar_enabled` EN LA MISMA SENTENCIA, así un PATCH concurrente no deja dependencias guardadas.
+ * Devuelve además el valor de `radar_enabled` que se aplicó.
  */
 export async function recordSnapshot(
   db: D1Database,
-  a: { projectId: string; body: string; hash: string; snapshot: SnapshotV1; now: string; recordDay: boolean },
-): Promise<"created" | "unchanged" | "gone"> {
+  a: {
+    projectId: string;
+    now: string;
+    recordDay: boolean;
+    snapshot: SnapshotV1;
+    /** Variante con radar encendido: cuerpo tal cual y su hash. */
+    con: { body: string; hash: string; deps: string | null; topics: string };
+    /** Variante con radar apagado: sin dependencies. */
+    sin: { body: string; hash: string };
+  },
+): Promise<{ status: "created" | "unchanged" | "gone"; radar: boolean }> {
   const p = a.snapshot.project;
+  const on = "radar_enabled = 1";
   const sentencias = [
     db
       .prepare(
-        `UPDATE projects SET latest_body = ?2, latest_hash = ?3, latest_received_at = ?4, last_seen_at = ?4, updated_at = ?4
-         WHERE id = ?1 AND (latest_hash IS NULL OR latest_hash <> ?3)`,
+        `UPDATE projects SET
+           latest_body = CASE WHEN ${on} THEN ?2 ELSE ?7 END, latest_hash = CASE WHEN ${on} THEN ?3 ELSE ?8 END,
+           latest_received_at = ?4, last_seen_at = ?4, updated_at = ?4,
+           radar_deps = CASE WHEN ${on} THEN ?5 END, radar_topics = CASE WHEN ${on} THEN ?6 END
+         WHERE id = ?1 AND (latest_hash IS NULL OR latest_hash <> CASE WHEN ${on} THEN ?3 ELSE ?8 END)
+         RETURNING radar_enabled`,
       )
-      .bind(a.projectId, a.body, a.hash, a.now),
-    db.prepare("UPDATE projects SET last_seen_at = ?3 WHERE id = ?1 AND latest_hash = ?2").bind(a.projectId, a.hash, a.now),
+      .bind(a.projectId, a.con.body, a.con.hash, a.now, a.con.deps, a.con.topics, a.sin.body, a.sin.hash),
+    db
+      .prepare(
+        `UPDATE projects SET last_seen_at = ?2 WHERE id = ?1 AND latest_hash = CASE WHEN ${on} THEN ?3 ELSE ?4 END
+         RETURNING radar_enabled`,
+      )
+      .bind(a.projectId, a.now, a.con.hash, a.sin.hash),
   ];
   if (a.recordDay) {
-    // INSERT … SELECT con WHERE EXISTS: si el proyecto ya no existe no se inserta nada (sin fallo de clave foránea).
     sentencias.push(
       db
         .prepare(
@@ -243,10 +272,11 @@ export async function recordSnapshot(
         .bind(a.projectId, a.snapshot.today, p.percent, p.weight_done, p.weight_total, a.now),
     );
   }
-  const [cambio, visto] = await db.batch(sentencias);
-  if ((cambio?.meta.changes ?? 0) > 0) return "created";
-  // Si el contenido no cambió, la segunda sentencia toca la fila; si tampoco, el proyecto ya no existe.
-  return (visto?.meta.changes ?? 0) > 0 ? "unchanged" : "gone";
+  const [cambio, visto] = await db.batch<{ radar_enabled: number }>(sentencias);
+  const creado = cambio?.results[0];
+  if (creado) return { status: "created", radar: creado.radar_enabled === 1 };
+  const igual = visto?.results[0];
+  return igual ? { status: "unchanged", radar: igual.radar_enabled === 1 } : { status: "gone", radar: false };
 }
 
 /** Últimos 400 días en orden ascendente; null si el proyecto no existe o es de otro usuario. */
@@ -265,4 +295,66 @@ export async function listDays(db: D1Database, userId: number, projectId: string
   ]);
   if (!dueno || dueno.results.length === 0) return null;
   return (dias?.results ?? []) as unknown as DayRow[];
+}
+
+// --- Radar (h2-diseno.md §1.6 y §2.1) ---
+
+/** `true`/`false` según el interruptor del radar; null si el proyecto ya no existe. */
+export async function radarEnabled(db: D1Database, projectId: string): Promise<boolean | null> {
+  const f = await db.prepare("SELECT radar_enabled FROM projects WHERE id = ?1").bind(projectId).first<{ radar_enabled: number }>();
+  return f ? f.radar_enabled === 1 : null;
+}
+
+export async function findOwnProject(db: D1Database, userId: number, id: string): Promise<(ProjectRow & { latest_hash: string | null }) | null> {
+  return db
+    .prepare(`SELECT ${PROJECT_COLUMNS}, latest_hash FROM projects WHERE id = ?1 AND user_id = ?2`)
+    .bind(id, userId)
+    .first();
+}
+
+/**
+ * Enciende o apaga el radar.
+ * Encender: `radar_topics` se deriva de `latest_body` en SQL (un push `unchanged` no los actualiza).
+ * Apagar (A3): borra los datos derivados y sus filas de corridas y quita `dependencies` de `latest_body`. Si el hash
+ * leído antes (`viejo`) sigue vigente se usa la reescritura exacta calculada por quien llama; si un push llegó en medio,
+ * se quita en SQL con json_remove y el hash se anula (el próximo push idéntico se guardará de nuevo).
+ */
+export async function setRadar(
+  db: D1Database,
+  userId: number,
+  id: string,
+  on: boolean,
+  now: string,
+  viejo: { hash: string | null; reescrito: { body: string; hash: string } | null },
+): Promise<ProjectRow | null> {
+  const sentencias: D1PreparedStatement[] = [];
+  if (on) {
+    sentencias.push(
+      db
+        .prepare(
+          `UPDATE projects SET radar_enabled = 1, radar_enabled_at = ?3, updated_at = ?3,
+             radar_topics = CASE WHEN latest_body IS NULL THEN NULL ELSE (
+               SELECT json_group_array(json_object('key', json_extract(r.value, '$.key'), 'value', json_extract(r.value, '$.value')))
+               FROM json_each(latest_body, '$.tracks') t, json_each(t.value, '$.radar') r) END
+           WHERE id = ?1 AND user_id = ?2 AND radar_enabled = 0`,
+        )
+        .bind(id, userId, now),
+    );
+  } else {
+    sentencias.push(
+      db
+        .prepare(
+          `UPDATE projects SET radar_enabled = 0, radar_enabled_at = NULL, radar_deps = NULL, radar_topics = NULL, updated_at = ?3,
+             latest_body = CASE WHEN latest_hash IS ?5 THEN COALESCE(?4, latest_body) ELSE json_remove(latest_body, '$.dependencies') END,
+             latest_hash = CASE WHEN latest_hash IS ?5 THEN COALESCE(?6, latest_hash) ELSE NULL END
+           WHERE id = ?1 AND user_id = ?2`,
+        )
+        .bind(id, userId, now, viejo.reescrito?.body ?? null, viejo.hash, viejo.reescrito?.hash ?? null),
+      db
+        .prepare("DELETE FROM radar_run_projects WHERE project_id = ?1 AND EXISTS (SELECT 1 FROM projects WHERE id = ?1 AND user_id = ?2)")
+        .bind(id, userId),
+    );
+  }
+  await db.batch(sentencias);
+  return db.prepare(`SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = ?1 AND user_id = ?2`).bind(id, userId).first<ProjectRow>();
 }

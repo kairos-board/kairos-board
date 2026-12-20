@@ -91,6 +91,15 @@ export interface SnapshotWarning {
   message: string;
 }
 
+/** Dependencia directa leída de un lockfile (campo opcional `dependencies`; solo es un tipo, el lector no la calcula). */
+export interface SnapshotDependency {
+  ecosystem: "npm" | "PyPI";
+  name: string;
+  /** Versión exacta, o null si no está fijada. */
+  version: string | null;
+  dev: boolean;
+}
+
 /** Contrato `kairos.snapshot/v1` (spec/snapshot-v1.schema.json). */
 export interface Snapshot {
   schema: "kairos.snapshot/v1";
@@ -103,4 +112,6 @@ export interface Snapshot {
   project: ProjectSummary;
   tracks: Track[];
   warnings: SnapshotWarning[];
+  /** Se omite cuando no hay dependencias que mandar (radar apagado, sin lockfiles o sin cabida). */
+  dependencies?: SnapshotDependency[];
 }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://kairos-board.pages.dev/spec/snapshot-v1.schema.json",
   "title": "kairos.snapshot/v1",
-  "description": "Progress of one project, computed locally from its ROADMAP.md files following spec/roadmap-v1.md and sent to the server. It never contains source code. Unknown properties are rejected so that a client cannot send more than the user reviewed with `kairos status --dry-run`.",
+  "description": "Progress of one project, computed locally from its ROADMAP.md files following spec/roadmap-v1.md and sent to the server. It never contains source code. Unknown properties are rejected so that a client cannot send more than the user reviewed with `kairos status --dry-run`. Optional properties may be added within v1 without changing `schema`. Servers must accept them before clients send them.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "generated_at", "today", "detail", "reader", "project", "tracks"],
@@ -71,6 +71,28 @@
           "file": { "$ref": "#/$defs/path" },
           "line": { "type": "integer", "minimum": 1 },
           "message": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "dependencies": {
+      "description": "Optional. Direct dependencies read by the client from the lockfiles at the project root, for vulnerability lookups (OSV.dev). Absent when turned off (`radar.deps: false`), when no supported lockfile was found, or when the snapshot would exceed the size limit with them. Never contains paths, URLs, git references, aliases or local packages. Sorted by dev, ecosystem, name, version.",
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ecosystem", "name", "version", "dev"],
+        "properties": {
+          "ecosystem": { "enum": ["npm", "PyPI"] },
+          "name": { "type": "string", "minLength": 1, "maxLength": 214, "pattern": "^[@A-Za-z0-9][A-Za-z0-9._~/-]*$" },
+          "version": {
+            "description": "Exact resolved version, or null when not pinned (e.g. an unpinned requirements.txt line).",
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_!-]*$" },
+              { "type": "null" }
+            ]
+          },
+          "dev": { "type": "boolean" }
         }
       }
     }

@@ -9,6 +9,7 @@ export function renderProject(p: ProjectRow): string {
     created_at: p.created_at,
     token_hint: p.token_hint,
     token_created_at: p.token_created_at,
+    radar_enabled: p.radar_enabled === 1,
     latest_received_at: p.latest_received_at,
     last_seen_at: p.last_seen_at,
   });

@@ -1,0 +1,16 @@
+{
+  "name": "@kairos-board/radar",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Corridas del radar semanal (CVE desde OSV.dev, y más adelante noticias). Sin dependencias.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

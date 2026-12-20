@@ -21,6 +21,13 @@ export type ErrorCode =
   | "duplicate_name"
   | "project_limit"
   | "rate_limited"
+  | "run_exists"
+  | "run_running"
+  | "run_closed"
+  | "no_matching_packages"
+  | "budget_exhausted"
+  | "prices_unavailable"
+  | "already_settled"
   | "internal";
 
 export interface ErrorDetail {
@@ -49,6 +56,8 @@ export interface ProjectDto<S = unknown> {
   token_created_at: string;
   latest_received_at: string | null;
   last_seen_at: string | null;
+  /** Radar de dependencias y temas: apagado por defecto (h2-diseno.md §2.1). */
+  radar_enabled?: boolean;
   snapshot: S | null;
 }
 

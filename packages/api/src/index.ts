@@ -7,6 +7,7 @@ import { API_PREFIX } from "./limits.js";
 import { dispatch, type Route } from "./router.js";
 import { callback, devLogin, devLoginVisible, login, logout } from "./routes/auth.js";
 import { board, createProject, patchProject, projectHistory, removeProject, rotateProjectToken } from "./routes/projects.js";
+import { conCredencial, cobrar, crearCorrida, radarVisible, recibirCve, reservar, terminar } from "./routes/radar-internal.js";
 import { postSnapshot } from "./routes/snapshots.js";
 
 export type { Env } from "./env.js";
@@ -27,6 +28,12 @@ const routes: Route[] = [
   { pattern: new RegExp(`^${V1}/projects/${ID}/token$`), methods: { POST: rotateProjectToken } },
   { pattern: new RegExp(`^${V1}/projects/${ID}/history$`), methods: { GET: projectHistory } },
   { pattern: new RegExp(`^${V1}/snapshots$`), methods: { POST: postSnapshot } },
+  // Rutas internas del radar (h2-diseno.md §1.9): solo con RADAR_SECRET y su credencial; si no, 404.
+  { pattern: new RegExp(`^${V1}/internal/radar/runs$`), methods: { POST: conCredencial(crearCorrida) }, visible: radarVisible },
+  { pattern: new RegExp(`^${V1}/internal/radar/runs/(\\d{1,15})/cve$`), methods: { POST: conCredencial(recibirCve) }, visible: radarVisible },
+  { pattern: new RegExp(`^${V1}/internal/radar/runs/(\\d{1,15})/reserve$`), methods: { POST: conCredencial(reservar) }, visible: radarVisible },
+  { pattern: new RegExp(`^${V1}/internal/radar/runs/(\\d{1,15})/charge$`), methods: { POST: conCredencial(cobrar) }, visible: radarVisible },
+  { pattern: new RegExp(`^${V1}/internal/radar/runs/(\\d{1,15})/finish$`), methods: { POST: conCredencial(terminar) }, visible: radarVisible },
 ];
 
 /** Cabeceras de todas las respuestas (§4.1 y H1-5). Sin CORS: nunca Access-Control-*. */

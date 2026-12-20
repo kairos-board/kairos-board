@@ -1,0 +1,72 @@
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "demo",
+      "version": "1.0.0",
+      "dependencies": {
+        "express": "^4.18.0",
+        "con-alias": "npm:barra@1.0.0",
+        "de-github": "github:usuario/repo",
+        "abreviado": "usuario/repo",
+        "de-archivo": "file:../x",
+        "de-enlace": "link:../y",
+        "del-workspace": "workspace:*",
+        "de-url": "https://ejemplo.invalid/x.tgz",
+        "de-git": "git+https://ejemplo.invalid/a.git",
+        "de-espejo": "^1.0.0",
+        "renombrado": "^1.0.0",
+        "enlazado": "^1.0.0"
+      },
+      "optionalDependencies": {
+        "fsevents": "^2.3.3"
+      },
+      "devDependencies": {
+        "vitest": "^2.0.0"
+      }
+    },
+    "node_modules/express": {
+      "version": "4.18.2",
+      "resolved": "https://registry.npmjs.org/express/-/express-4.18.2.tgz"
+    },
+    "node_modules/con-alias": {
+      "name": "barra",
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/barra/-/barra-1.0.0.tgz"
+    },
+    "node_modules/de-github": {
+      "version": "1.0.0",
+      "resolved": "git+ssh://git@ejemplo.invalid/usuario/repo.git#abc123"
+    },
+    "node_modules/abreviado": {
+      "version": "1.0.0",
+      "resolved": "git+ssh://git@ejemplo.invalid/usuario/repo.git#abc123"
+    },
+    "node_modules/de-espejo": {
+      "version": "1.0.0",
+      "resolved": "https://espejo.ejemplo.invalid/de-espejo-1.0.0.tgz"
+    },
+    "node_modules/renombrado": {
+      "name": "otro-nombre",
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/otro-nombre/-/otro-nombre-1.0.0.tgz"
+    },
+    "node_modules/enlazado": {
+      "resolved": "../enlazado",
+      "link": true
+    },
+    "node_modules/fsevents": {
+      "version": "2.3.3",
+      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+      "optional": true
+    },
+    "node_modules/vitest": {
+      "version": "2.1.4",
+      "resolved": "https://registry.npmjs.org/vitest/-/vitest-2.1.4.tgz",
+      "dev": true
+    }
+  }
+}

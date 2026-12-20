@@ -6,8 +6,10 @@ import { LINEA_AYUDA } from "./consola.js";
 import { ConfigError, DEFAULT_CONFIG, parseConfig, type KairosConfig } from "./config.js";
 import { desfase, salir, type Deps, type Paso } from "./deps.js";
 import { gitCommit, readConfigBytes, readTracks, TrackReadError, trackProblemMessage, type TrackRead } from "./io.js";
+import { AVISO_TAMANO, collectDependencies, lineaDependencias, NO_ENCONTRADO } from "./lockfiles/index.js";
 import { checkSnapshot, type LimitProblem } from "./limits.js";
-import { renderMismatch, renderProblems } from "./render.js";
+import { renderMismatch, renderProblems, renderSnapshotJson } from "./render.js";
+import { MAX_SNAPSHOT_BYTES } from "./server.js";
 import { buildSnapshot } from "./snapshot.js";
 import { sanitize } from "./text.js";
 
@@ -72,6 +74,8 @@ export async function leerConfig(c: Consola, root: string, configPath: string | 
 export interface Preparado {
   snapshot: Snapshot;
   problems: LimitProblem[];
+  /** Línea informativa de las dependencias del radar (§1.5), sin prefijo; quien llama decide si la imprime. */
+  depsLinea: string | null;
 }
 
 /**
@@ -84,7 +88,7 @@ export async function prepareSnapshot(
   root: string,
   configPath: string | null,
   config: KairosConfig,
-  opts: { detail?: Detail; today?: string },
+  opts: { detail?: Detail; today?: string; dryRun?: boolean },
 ): Promise<Paso<Preparado>> {
   const detail: Detail = opts.detail ?? config.detail;
   const missing = (f: string) =>
@@ -96,6 +100,9 @@ export async function prepareSnapshot(
 
   const git = await gitCommit(root, pistas.value, deps.git);
 
+  // H2: dependencias del radar. Una falla de lectura es un aviso, nunca impide el envío.
+  const lectura = config.radar?.deps === false ? null : await collectDependencies(root, deps);
+
   const now = deps.now();
   const r = buildSnapshot({
     tracks: pistas.value,
@@ -105,6 +112,7 @@ export async function prepareSnapshot(
     offsetMinutes: desfase(now),
     ...(opts.today !== undefined ? { today: opts.today } : {}),
     ...(git.commit !== undefined ? { commit: git.commit } : {}),
+    ...(lectura !== null ? { dependencies: lectura.deps } : {}),
   });
   if (!r.ok) {
     c.crudo(renderMismatch(r.error));
@@ -112,5 +120,21 @@ export async function prepareSnapshot(
   }
   avisar(c, r.snapshot, r.notes);
   if (git.note !== undefined) c.aviso(git.note);
-  return { ok: true, value: { snapshot: r.snapshot, problems: checkSnapshot(r.snapshot) } };
+  if (lectura !== null) for (const n of lectura.notes) c.aviso(n);
+
+  let snapshot = r.snapshot;
+  let depsLinea: string | null = null;
+  if (lectura !== null) {
+    if (snapshot.dependencies !== undefined && Buffer.byteLength(renderSnapshotJson(snapshot), "utf8") > MAX_SNAPSHOT_BYTES) {
+      // M3: con dependencias pasa de 128 KiB; se envía el resto sin ellas (y sin la línea informativa).
+      const { dependencies: _quitadas, ...sin } = snapshot;
+      snapshot = sin;
+      c.aviso(AVISO_TAMANO);
+    } else if (lectura.deps.length > 0) {
+      depsLinea = lineaDependencias(lectura);
+    } else if (opts.dryRun === true && lectura.sources.length === 0 && lectura.notes.length === 0) {
+      depsLinea = NO_ENCONTRADO;
+    }
+  }
+  return { ok: true, value: { snapshot, problems: checkSnapshot(snapshot), depsLinea } };
 }

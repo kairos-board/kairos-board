@@ -75,16 +75,39 @@ export async function postSnapshot(ctx: Ctx): Promise<Response> {
       ? errorResponse(422, "unsupported_schema", v.message)
       : errorResponse(422, "invalid_snapshot", v.message, { details: v.details });
   }
-  // 12. Guardar el texto tal cual se recibió
+  // 12. Guardar el texto tal cual se recibió. Excepción (h2-diseno.md §1.6, A3): con el radar apagado se quitan
+  // las dependencias del objeto ya parseado y se guarda ese objeto; el hash se calcula después de quitarlas.
+  // Las dos variantes se calculan aquí y la sentencia SQL elige según `radar_enabled` (sin carrera con el PATCH).
+  const snapshot = v.snapshot;
+  const traeDeps = "dependencies" in snapshot;
+  const hashCon = await contentHash(snapshot);
+  const depsJson = traeDeps ? JSON.stringify(snapshot["dependencies"]) : null;
+  let sin = { body: leido.text, hash: hashCon };
+  if (traeDeps) {
+    const copia = { ...snapshot };
+    delete copia["dependencies"];
+    sin = { body: JSON.stringify(copia), hash: await contentHash(copia) };
+  }
   const ahora = now.toISOString();
-  const estado = await recordSnapshot(env.DB, {
+  const r = await recordSnapshot(env.DB, {
     projectId: t.projectId,
-    body: leido.text,
-    hash: await contentHash(v.snapshot),
-    snapshot: v.snapshot,
     now: ahora,
-    recordDay: withinHistoryMargin(v.snapshot.today, now),
+    recordDay: withinHistoryMargin(snapshot.today, now),
+    snapshot,
+    con: { body: leido.text, hash: hashCon, deps: depsJson, topics: JSON.stringify(temasDelRadar(snapshot)) },
+    sin,
   });
-  if (estado === "gone") return unauthorized();
-  return json(estado === "created" ? 201 : 200, { status: estado, project_id: t.projectId, received_at: ahora });
+  if (r.status === "gone") return unauthorized();
+  return json(r.status === "created" ? 201 : 200, {
+    status: r.status,
+    project_id: t.projectId,
+    received_at: ahora,
+    ...(traeDeps ? { dependencies_stored: r.radar } : {}),
+  });
+}
+
+/** Todos los temas de radar de las pistas, en orden, como {key, value} (h2-diseno.md §1.6). */
+function temasDelRadar(snapshot: Record<string, unknown>): { key: string; value: string }[] {
+  const pistas = Array.isArray(snapshot["tracks"]) ? (snapshot["tracks"] as { radar?: { key: string; value: string }[] }[]) : [];
+  return pistas.flatMap((p) => (Array.isArray(p.radar) ? p.radar.map((t) => ({ key: t.key, value: t.value })) : []));
 }

@@ -243,7 +243,7 @@ var require_formats = __commonJS({
 // validate-snapshot.standalone.js
 var validate = validate20;
 var validate_snapshot_standalone_default = validate20;
-var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://kairos-board.pages.dev/spec/snapshot-v1.schema.json", "title": "kairos.snapshot/v1", "description": "Progress of one project, computed locally from its ROADMAP.md files following spec/roadmap-v1.md and sent to the server. It never contains source code. Unknown properties are rejected so that a client cannot send more than the user reviewed with `kairos status --dry-run`.", "type": "object", "additionalProperties": false, "required": ["schema", "generated_at", "today", "detail", "reader", "project", "tracks"], "properties": { "schema": { "const": "kairos.snapshot/v1" }, "generated_at": { "description": "When the snapshot was computed (RFC 3339, with offset).", "type": "string", "format": "date-time" }, "today": { "description": 'The date used as "hoy" for deadline statuses (roadmap-v1 \xA75): the local date of whoever ran the reader.', "$ref": "#/$defs/date" }, "detail": { "description": "summary: totals, milestones, deadlines, next task and pending external tasks. full: also every task of every milestone (`tasks`).", "enum": ["summary", "full"] }, "reader": { "description": "The program that computed the snapshot.", "type": "object", "additionalProperties": false, "required": ["name", "version", "format"], "properties": { "name": { "$ref": "#/$defs/shortText", "examples": ["@kairos-board/roadmap"] }, "version": { "$ref": "#/$defs/shortText", "examples": ["0.1.0"] }, "format": { "const": "roadmap/v1" } } }, "commit": { "description": "Optional. Git commit the ROADMAP files were read from. No branch or remote URL is sent.", "type": "string", "pattern": "^[0-9a-f]{7,40}$" }, "project": { "description": "Project totals across all tracks (roadmap-v1 \xA76).", "type": "object", "additionalProperties": false, "required": ["name", "scope", "percent", "weight_done", "weight_total"], "properties": { "name": { "$ref": "#/$defs/shortText" }, "scope": { "$ref": "#/$defs/scope", "description": "`defined` only if every track is `defined`." }, "percent": { "$ref": "#/$defs/percent" }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" } } }, "tracks": { "description": "One entry per ROADMAP.md of the project, in a stable order chosen by the reader.", "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/track" } }, "warnings": { "description": "Warnings the reader must emit (roadmap-v1): invalid frontmatter values, repeated or miscapitalized frontmatter keys, out-of-range weights, tasks without text, invalid, repeated or malformed deadline tags and radar topics without a key.", "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "required": ["file", "line", "message"], "properties": { "file": { "$ref": "#/$defs/path" }, "line": { "type": "integer", "minimum": 1 }, "message": { "$ref": "#/$defs/text" } } } } }, "allOf": [{ "if": { "properties": { "detail": { "const": "summary" } } }, "then": { "properties": { "tracks": { "type": "array", "items": { "type": "object", "properties": { "milestones": { "type": "array", "items": { "type": "object", "properties": { "tasks": false } } } } } } } } }, { "if": { "properties": { "detail": { "const": "full" } } }, "then": { "properties": { "tracks": { "type": "array", "items": { "type": "object", "properties": { "milestones": { "type": "array", "items": { "type": "object", "properties": { "tasks": true }, "required": ["tasks"] } } } } } } } }], "$defs": { "date": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "shortText": { "type": "string", "minLength": 1, "maxLength": 200 }, "text": { "type": "string", "maxLength": 500 }, "path": { "description": "Path relative to the project root, with `/` separators.", "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^(?!/)(?!.*\\.\\.)[^\\\\]+$" }, "percent": { "description": "100 \xD7 weight_done / weight_total, rounded half to even (roadmap-v1 \xA73). null when weight_total is 0.", "type": ["integer", "null"], "minimum": 0, "maximum": 100 }, "weight": { "description": "The exact decimal value (roadmap-v1 \xA73) rounded to the nearest IEEE-754 double, written as the shortest JSON number for it: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Above ~15 significant digits it may not be exact. percent is computed from the exact values and is authoritative: do not recompute it from these weights.", "type": "number", "minimum": 0 }, "scope": { "description": "roadmap-v1 `alcance`: borrador \u2192 draft, definido \u2192 defined.", "enum": ["draft", "defined"] }, "track": { "type": "object", "additionalProperties": false, "required": ["name", "file", "status", "scope", "updated", "goal", "percent", "weight_done", "weight_total", "milestones", "next", "external_pending", "radar"], "properties": { "name": { "description": "roadmap-v1 `pista`, or null.", "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }, "file": { "$ref": "#/$defs/path", "examples": ["ROADMAP.md"] }, "status": { "description": "roadmap-v1 `estado`: activo \u2192 active, pausado \u2192 paused, terminado \u2192 done.", "enum": ["active", "paused", "done"] }, "scope": { "$ref": "#/$defs/scope" }, "updated": { "description": "roadmap-v1 `actualizado`, or null.", "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] }, "goal": { "description": "Text of the Meta line (roadmap-v1 \xA72.2), or null.", "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }, "percent": { "$ref": "#/$defs/percent" }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "milestones": { "description": "Milestones in file order.", "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/milestone" } }, "next": { "$ref": "#/$defs/next" }, "external_pending": { "description": "Clean text of every pending external task of the track, in order (roadmap-v1 \xA74).", "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/text" } }, "radar": { "description": "Radar topics (roadmap-v1 \xA72.6), in order.", "type": "array", "maxItems": 50, "items": { "type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": { "key": { "$ref": "#/$defs/shortText" }, "value": { "$ref": "#/$defs/text" } } } } } }, "milestone": { "type": "object", "additionalProperties": false, "required": ["id", "name", "percent", "done", "total", "weight_done", "weight_total", "complete", "deadline"], "properties": { "id": { "description": "The H<n> label that opens the heading.", "type": "string", "pattern": "^H\\d+$" }, "name": { "description": "Heading without its deadline tags, valid or invalid; malformed tags stay (roadmap-v1 \xA72.5).", "$ref": "#/$defs/shortText" }, "percent": { "$ref": "#/$defs/percent" }, "done": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "complete": { "description": "True when the milestone has no pending tasks (including no tasks at all).", "type": "boolean" }, "deadline": { "description": "null when the heading has no valid deadline tag (roadmap-v1 status `sin_fecha`).", "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["date", "firm", "status"], "properties": { "date": { "$ref": "#/$defs/date" }, "firm": { "type": "boolean" }, "status": { "description": "roadmap-v1 \xA75: cumplido \u2192 met, vencido \u2192 overdue, en_riesgo \u2192 at_risk, a_tiempo \u2192 on_time.", "enum": ["met", "overdue", "at_risk", "on_time"] } } }, { "type": "null" }] }, "tasks": { "description": "Only with detail `full`: every task of the milestone, in order.", "type": "array", "maxItems": 1e3, "items": { "type": "object", "additionalProperties": false, "required": ["text", "done", "weight", "external"], "properties": { "text": { "$ref": "#/$defs/text", "description": "Clean text (roadmap-v1 \xA72.4)." }, "done": { "type": "boolean" }, "weight": { "$ref": "#/$defs/weight" }, "external": { "type": "boolean" } } } } } }, "next": { "description": "roadmap-v1 \xA74. `milestone` is null when every milestone is complete.", "type": "object", "additionalProperties": false, "required": ["milestone", "task", "waiting_on", "meanwhile"], "properties": { "milestone": { "description": "Name of the next milestone.", "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }, "task": { "description": "First pending non-external task of the next milestone, or null. May be an empty string when that task has no text (roadmap-v1 \xA72.4).", "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }, "waiting_on": { "description": '"Esperando a terceros": pending external tasks of the next milestone when it has no pending non-external task. Empty otherwise.', "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/text" } }, "meanwhile": { "description": '"Mientras tanto": first later milestone with a pending non-external task, only when `task` is null.', "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["milestone", "task"], "properties": { "milestone": { "$ref": "#/$defs/shortText" }, "task": { "$ref": "#/$defs/text" } } }, { "type": "null" }] } } } } };
+var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://kairos-board.pages.dev/spec/snapshot-v1.schema.json", "title": "kairos.snapshot/v1", "description": "Progress of one project, computed locally from its ROADMAP.md files following spec/roadmap-v1.md and sent to the server. It never contains source code. Unknown properties are rejected so that a client cannot send more than the user reviewed with `kairos status --dry-run`. Optional properties may be added within v1 without changing `schema`. Servers must accept them before clients send them.", "type": "object", "additionalProperties": false, "required": ["schema", "generated_at", "today", "detail", "reader", "project", "tracks"], "properties": { "schema": { "const": "kairos.snapshot/v1" }, "generated_at": { "description": "When the snapshot was computed (RFC 3339, with offset).", "type": "string", "format": "date-time" }, "today": { "description": 'The date used as "hoy" for deadline statuses (roadmap-v1 \xA75): the local date of whoever ran the reader.', "$ref": "#/$defs/date" }, "detail": { "description": "summary: totals, milestones, deadlines, next task and pending external tasks. full: also every task of every milestone (`tasks`).", "enum": ["summary", "full"] }, "reader": { "description": "The program that computed the snapshot.", "type": "object", "additionalProperties": false, "required": ["name", "version", "format"], "properties": { "name": { "$ref": "#/$defs/shortText", "examples": ["@kairos-board/roadmap"] }, "version": { "$ref": "#/$defs/shortText", "examples": ["0.1.0"] }, "format": { "const": "roadmap/v1" } } }, "commit": { "description": "Optional. Git commit the ROADMAP files were read from. No branch or remote URL is sent.", "type": "string", "pattern": "^[0-9a-f]{7,40}$" }, "project": { "description": "Project totals across all tracks (roadmap-v1 \xA76).", "type": "object", "additionalProperties": false, "required": ["name", "scope", "percent", "weight_done", "weight_total"], "properties": { "name": { "$ref": "#/$defs/shortText" }, "scope": { "$ref": "#/$defs/scope", "description": "`defined` only if every track is `defined`." }, "percent": { "$ref": "#/$defs/percent" }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" } } }, "tracks": { "description": "One entry per ROADMAP.md of the project, in a stable order chosen by the reader.", "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "#/$defs/track" } }, "warnings": { "description": "Warnings the reader must emit (roadmap-v1): invalid frontmatter values, repeated or miscapitalized frontmatter keys, out-of-range weights, tasks without text, invalid, repeated or malformed deadline tags and radar topics without a key.", "type": "array", "maxItems": 100, "items": { "type": "object", "additionalProperties": false, "required": ["file", "line", "message"], "properties": { "file": { "$ref": "#/$defs/path" }, "line": { "type": "integer", "minimum": 1 }, "message": { "$ref": "#/$defs/text" } } } }, "dependencies": { "description": "Optional. Direct dependencies read by the client from the lockfiles at the project root, for vulnerability lookups (OSV.dev). Absent when turned off (`radar.deps: false`), when no supported lockfile was found, or when the snapshot would exceed the size limit with them. Never contains paths, URLs, git references, aliases or local packages. Sorted by dev, ecosystem, name, version.", "type": "array", "maxItems": 500, "items": { "type": "object", "additionalProperties": false, "required": ["ecosystem", "name", "version", "dev"], "properties": { "ecosystem": { "enum": ["npm", "PyPI"] }, "name": { "type": "string", "minLength": 1, "maxLength": 214, "pattern": "^[@A-Za-z0-9][A-Za-z0-9._~/-]*$" }, "version": { "description": "Exact resolved version, or null when not pinned (e.g. an unpinned requirements.txt line).", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_!-]*$" }, { "type": "null" }] }, "dev": { "type": "boolean" } } } } }, "allOf": [{ "if": { "properties": { "detail": { "const": "summary" } } }, "then": { "properties": { "tracks": { "type": "array", "items": { "type": "object", "properties": { "milestones": { "type": "array", "items": { "type": "object", "properties": { "tasks": false } } } } } } } } }, { "if": { "properties": { "detail": { "const": "full" } } }, "then": { "properties": { "tracks": { "type": "array", "items": { "type": "object", "properties": { "milestones": { "type": "array", "items": { "type": "object", "properties": { "tasks": true }, "required": ["tasks"] } } } } } } } }], "$defs": { "date": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, "shortText": { "type": "string", "minLength": 1, "maxLength": 200 }, "text": { "type": "string", "maxLength": 500 }, "path": { "description": "Path relative to the project root, with `/` separators.", "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^(?!/)(?!.*\\.\\.)[^\\\\]+$" }, "percent": { "description": "100 \xD7 weight_done / weight_total, rounded half to even (roadmap-v1 \xA73). null when weight_total is 0.", "type": ["integer", "null"], "minimum": 0, "maximum": 100 }, "weight": { "description": "The exact decimal value (roadmap-v1 \xA73) rounded to the nearest IEEE-754 double, written as the shortest JSON number for it: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Above ~15 significant digits it may not be exact. percent is computed from the exact values and is authoritative: do not recompute it from these weights.", "type": "number", "minimum": 0 }, "scope": { "description": "roadmap-v1 `alcance`: borrador \u2192 draft, definido \u2192 defined.", "enum": ["draft", "defined"] }, "track": { "type": "object", "additionalProperties": false, "required": ["name", "file", "status", "scope", "updated", "goal", "percent", "weight_done", "weight_total", "milestones", "next", "external_pending", "radar"], "properties": { "name": { "description": "roadmap-v1 `pista`, or null.", "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }, "file": { "$ref": "#/$defs/path", "examples": ["ROADMAP.md"] }, "status": { "description": "roadmap-v1 `estado`: activo \u2192 active, pausado \u2192 paused, terminado \u2192 done.", "enum": ["active", "paused", "done"] }, "scope": { "$ref": "#/$defs/scope" }, "updated": { "description": "roadmap-v1 `actualizado`, or null.", "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] }, "goal": { "description": "Text of the Meta line (roadmap-v1 \xA72.2), or null.", "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }, "percent": { "$ref": "#/$defs/percent" }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "milestones": { "description": "Milestones in file order.", "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/milestone" } }, "next": { "$ref": "#/$defs/next" }, "external_pending": { "description": "Clean text of every pending external task of the track, in order (roadmap-v1 \xA74).", "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/text" } }, "radar": { "description": "Radar topics (roadmap-v1 \xA72.6), in order.", "type": "array", "maxItems": 50, "items": { "type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": { "key": { "$ref": "#/$defs/shortText" }, "value": { "$ref": "#/$defs/text" } } } } } }, "milestone": { "type": "object", "additionalProperties": false, "required": ["id", "name", "percent", "done", "total", "weight_done", "weight_total", "complete", "deadline"], "properties": { "id": { "description": "The H<n> label that opens the heading.", "type": "string", "pattern": "^H\\d+$" }, "name": { "description": "Heading without its deadline tags, valid or invalid; malformed tags stay (roadmap-v1 \xA72.5).", "$ref": "#/$defs/shortText" }, "percent": { "$ref": "#/$defs/percent" }, "done": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "complete": { "description": "True when the milestone has no pending tasks (including no tasks at all).", "type": "boolean" }, "deadline": { "description": "null when the heading has no valid deadline tag (roadmap-v1 status `sin_fecha`).", "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["date", "firm", "status"], "properties": { "date": { "$ref": "#/$defs/date" }, "firm": { "type": "boolean" }, "status": { "description": "roadmap-v1 \xA75: cumplido \u2192 met, vencido \u2192 overdue, en_riesgo \u2192 at_risk, a_tiempo \u2192 on_time.", "enum": ["met", "overdue", "at_risk", "on_time"] } } }, { "type": "null" }] }, "tasks": { "description": "Only with detail `full`: every task of the milestone, in order.", "type": "array", "maxItems": 1e3, "items": { "type": "object", "additionalProperties": false, "required": ["text", "done", "weight", "external"], "properties": { "text": { "$ref": "#/$defs/text", "description": "Clean text (roadmap-v1 \xA72.4)." }, "done": { "type": "boolean" }, "weight": { "$ref": "#/$defs/weight" }, "external": { "type": "boolean" } } } } } }, "next": { "description": "roadmap-v1 \xA74. `milestone` is null when every milestone is complete.", "type": "object", "additionalProperties": false, "required": ["milestone", "task", "waiting_on", "meanwhile"], "properties": { "milestone": { "description": "Name of the next milestone.", "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }, "task": { "description": "First pending non-external task of the next milestone, or null. May be an empty string when that task has no text (roadmap-v1 \xA72.4).", "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }, "waiting_on": { "description": '"Esperando a terceros": pending external tasks of the next milestone when it has no pending non-external task. Empty otherwise.', "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/text" } }, "meanwhile": { "description": '"Mientras tanto": first later milestone with a pending non-external task, only when `task` is null.', "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["milestone", "task"], "properties": { "milestone": { "$ref": "#/$defs/shortText" }, "task": { "$ref": "#/$defs/text" } } }, { "type": "null" }] } } } } };
 var schema36 = { "description": "roadmap-v1 `alcance`: borrador \u2192 draft, definido \u2192 defined.", "enum": ["draft", "defined"] };
 var schema37 = { "description": "100 \xD7 weight_done / weight_total, rounded half to even (roadmap-v1 \xA73). null when weight_total is 0.", "type": ["integer", "null"], "minimum": 0, "maximum": 100 };
 var func1 = Object.prototype.hasOwnProperty;
@@ -253,6 +253,8 @@ var formats2 = require_formats().fullFormats.date;
 var pattern4 = new RegExp("^\\d{4}-\\d{2}-\\d{2}$", "u");
 var pattern5 = new RegExp("^[0-9a-f]{7,40}$", "u");
 var pattern6 = new RegExp("^(?!/)(?!.*\\.\\.)[^\\\\]+$", "u");
+var pattern11 = new RegExp("^[@A-Za-z0-9][A-Za-z0-9._~/-]*$", "u");
+var pattern12 = new RegExp("^[0-9A-Za-z][0-9A-Za-z.+_!-]*$", "u");
 var schema40 = { "type": "object", "additionalProperties": false, "required": ["name", "file", "status", "scope", "updated", "goal", "percent", "weight_done", "weight_total", "milestones", "next", "external_pending", "radar"], "properties": { "name": { "description": "roadmap-v1 `pista`, or null.", "oneOf": [{ "$ref": "#/$defs/shortText" }, { "type": "null" }] }, "file": { "$ref": "#/$defs/path", "examples": ["ROADMAP.md"] }, "status": { "description": "roadmap-v1 `estado`: activo \u2192 active, pausado \u2192 paused, terminado \u2192 done.", "enum": ["active", "paused", "done"] }, "scope": { "$ref": "#/$defs/scope" }, "updated": { "description": "roadmap-v1 `actualizado`, or null.", "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] }, "goal": { "description": "Text of the Meta line (roadmap-v1 \xA72.2), or null.", "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "null" }] }, "percent": { "$ref": "#/$defs/percent" }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "milestones": { "description": "Milestones in file order.", "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/milestone" } }, "next": { "$ref": "#/$defs/next" }, "external_pending": { "description": "Clean text of every pending external task of the track, in order (roadmap-v1 \xA74).", "type": "array", "maxItems": 200, "items": { "$ref": "#/$defs/text" } }, "radar": { "description": "Radar topics (roadmap-v1 \xA72.6), in order.", "type": "array", "maxItems": 50, "items": { "type": "object", "additionalProperties": false, "required": ["key", "value"], "properties": { "key": { "$ref": "#/$defs/shortText" }, "value": { "$ref": "#/$defs/text" } } } } } };
 var schema49 = { "type": "object", "additionalProperties": false, "required": ["id", "name", "percent", "done", "total", "weight_done", "weight_total", "complete", "deadline"], "properties": { "id": { "description": "The H<n> label that opens the heading.", "type": "string", "pattern": "^H\\d+$" }, "name": { "description": "Heading without its deadline tags, valid or invalid; malformed tags stay (roadmap-v1 \xA72.5).", "$ref": "#/$defs/shortText" }, "percent": { "$ref": "#/$defs/percent" }, "done": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 }, "weight_done": { "$ref": "#/$defs/weight" }, "weight_total": { "$ref": "#/$defs/weight" }, "complete": { "description": "True when the milestone has no pending tasks (including no tasks at all).", "type": "boolean" }, "deadline": { "description": "null when the heading has no valid deadline tag (roadmap-v1 status `sin_fecha`).", "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["date", "firm", "status"], "properties": { "date": { "$ref": "#/$defs/date" }, "firm": { "type": "boolean" }, "status": { "description": "roadmap-v1 \xA75: cumplido \u2192 met, vencido \u2192 overdue, en_riesgo \u2192 at_risk, a_tiempo \u2192 on_time.", "enum": ["met", "overdue", "at_risk", "on_time"] } } }, { "type": "null" }] }, "tasks": { "description": "Only with detail `full`: every task of the milestone, in order.", "type": "array", "maxItems": 1e3, "items": { "type": "object", "additionalProperties": false, "required": ["text", "done", "weight", "external"], "properties": { "text": { "$ref": "#/$defs/text", "description": "Clean text (roadmap-v1 \xA72.4)." }, "done": { "type": "boolean" }, "weight": { "$ref": "#/$defs/weight" }, "external": { "type": "boolean" } } } } } };
 var pattern8 = new RegExp("^H\\d+$", "u");
@@ -2515,6 +2517,212 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                             var valid14 = _errs67 === errors;
                           } else {
                             var valid14 = true;
+                          }
+                          if (valid14) {
+                            if (data.dependencies !== void 0) {
+                              let data33 = data.dependencies;
+                              const _errs80 = errors;
+                              if (errors === _errs80) {
+                                if (Array.isArray(data33)) {
+                                  if (data33.length > 500) {
+                                    validate20.errors = [{ instancePath: instancePath + "/dependencies", schemaPath: "#/properties/dependencies/maxItems", keyword: "maxItems", params: { limit: 500 }, message: "must NOT have more than 500 items" }];
+                                    return false;
+                                  } else {
+                                    var valid30 = true;
+                                    const len6 = data33.length;
+                                    for (let i6 = 0; i6 < len6; i6++) {
+                                      let data34 = data33[i6];
+                                      const _errs82 = errors;
+                                      if (errors === _errs82) {
+                                        if (data34 && typeof data34 == "object" && !Array.isArray(data34)) {
+                                          let missing5;
+                                          if (data34.ecosystem === void 0 && (missing5 = "ecosystem") || data34.name === void 0 && (missing5 = "name") || data34.version === void 0 && (missing5 = "version") || data34.dev === void 0 && (missing5 = "dev")) {
+                                            validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6, schemaPath: "#/properties/dependencies/items/required", keyword: "required", params: { missingProperty: missing5 }, message: "must have required property '" + missing5 + "'" }];
+                                            return false;
+                                          } else {
+                                            const _errs84 = errors;
+                                            for (const key4 in data34) {
+                                              if (!(key4 === "ecosystem" || key4 === "name" || key4 === "version" || key4 === "dev")) {
+                                                validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6, schemaPath: "#/properties/dependencies/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" }];
+                                                return false;
+                                                break;
+                                              }
+                                            }
+                                            if (_errs84 === errors) {
+                                              if (data34.ecosystem !== void 0) {
+                                                let data35 = data34.ecosystem;
+                                                const _errs85 = errors;
+                                                if (!(data35 === "npm" || data35 === "PyPI")) {
+                                                  validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/ecosystem", schemaPath: "#/properties/dependencies/items/properties/ecosystem/enum", keyword: "enum", params: { allowedValues: schema31.properties.dependencies.items.properties.ecosystem.enum }, message: "must be equal to one of the allowed values" }];
+                                                  return false;
+                                                }
+                                                var valid31 = _errs85 === errors;
+                                              } else {
+                                                var valid31 = true;
+                                              }
+                                              if (valid31) {
+                                                if (data34.name !== void 0) {
+                                                  let data36 = data34.name;
+                                                  const _errs86 = errors;
+                                                  if (errors === _errs86) {
+                                                    if (typeof data36 === "string") {
+                                                      if (func2(data36) > 214) {
+                                                        validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/name", schemaPath: "#/properties/dependencies/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 214 }, message: "must NOT have more than 214 characters" }];
+                                                        return false;
+                                                      } else {
+                                                        if (func2(data36) < 1) {
+                                                          validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/name", schemaPath: "#/properties/dependencies/items/properties/name/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" }];
+                                                          return false;
+                                                        } else {
+                                                          if (!pattern11.test(data36)) {
+                                                            validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/name", schemaPath: "#/properties/dependencies/items/properties/name/pattern", keyword: "pattern", params: { pattern: "^[@A-Za-z0-9][A-Za-z0-9._~/-]*$" }, message: 'must match pattern "^[@A-Za-z0-9][A-Za-z0-9._~/-]*$"' }];
+                                                            return false;
+                                                          }
+                                                        }
+                                                      }
+                                                    } else {
+                                                      validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/name", schemaPath: "#/properties/dependencies/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" }];
+                                                      return false;
+                                                    }
+                                                  }
+                                                  var valid31 = _errs86 === errors;
+                                                } else {
+                                                  var valid31 = true;
+                                                }
+                                                if (valid31) {
+                                                  if (data34.version !== void 0) {
+                                                    let data37 = data34.version;
+                                                    const _errs88 = errors;
+                                                    const _errs89 = errors;
+                                                    let valid32 = false;
+                                                    let passing0 = null;
+                                                    const _errs90 = errors;
+                                                    if (errors === _errs90) {
+                                                      if (typeof data37 === "string") {
+                                                        if (func2(data37) > 100) {
+                                                          const err4 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf/0/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                                                          if (vErrors === null) {
+                                                            vErrors = [err4];
+                                                          } else {
+                                                            vErrors.push(err4);
+                                                          }
+                                                          errors++;
+                                                        } else {
+                                                          if (func2(data37) < 1) {
+                                                            const err5 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf/0/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                                                            if (vErrors === null) {
+                                                              vErrors = [err5];
+                                                            } else {
+                                                              vErrors.push(err5);
+                                                            }
+                                                            errors++;
+                                                          } else {
+                                                            if (!pattern12.test(data37)) {
+                                                              const err6 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf/0/pattern", keyword: "pattern", params: { pattern: "^[0-9A-Za-z][0-9A-Za-z.+_!-]*$" }, message: 'must match pattern "^[0-9A-Za-z][0-9A-Za-z.+_!-]*$"' };
+                                                              if (vErrors === null) {
+                                                                vErrors = [err6];
+                                                              } else {
+                                                                vErrors.push(err6);
+                                                              }
+                                                              errors++;
+                                                            }
+                                                          }
+                                                        }
+                                                      } else {
+                                                        const err7 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                                                        if (vErrors === null) {
+                                                          vErrors = [err7];
+                                                        } else {
+                                                          vErrors.push(err7);
+                                                        }
+                                                        errors++;
+                                                      }
+                                                    }
+                                                    var _valid2 = _errs90 === errors;
+                                                    if (_valid2) {
+                                                      valid32 = true;
+                                                      passing0 = 0;
+                                                    }
+                                                    const _errs92 = errors;
+                                                    if (data37 !== null) {
+                                                      const err8 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err8];
+                                                      } else {
+                                                        vErrors.push(err8);
+                                                      }
+                                                      errors++;
+                                                    }
+                                                    var _valid2 = _errs92 === errors;
+                                                    if (_valid2 && valid32) {
+                                                      valid32 = false;
+                                                      passing0 = [passing0, 1];
+                                                    } else {
+                                                      if (_valid2) {
+                                                        valid32 = true;
+                                                        passing0 = 1;
+                                                      }
+                                                    }
+                                                    if (!valid32) {
+                                                      const err9 = { instancePath: instancePath + "/dependencies/" + i6 + "/version", schemaPath: "#/properties/dependencies/items/properties/version/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+                                                      if (vErrors === null) {
+                                                        vErrors = [err9];
+                                                      } else {
+                                                        vErrors.push(err9);
+                                                      }
+                                                      errors++;
+                                                      validate20.errors = vErrors;
+                                                      return false;
+                                                    } else {
+                                                      errors = _errs89;
+                                                      if (vErrors !== null) {
+                                                        if (_errs89) {
+                                                          vErrors.length = _errs89;
+                                                        } else {
+                                                          vErrors = null;
+                                                        }
+                                                      }
+                                                    }
+                                                    var valid31 = _errs88 === errors;
+                                                  } else {
+                                                    var valid31 = true;
+                                                  }
+                                                  if (valid31) {
+                                                    if (data34.dev !== void 0) {
+                                                      const _errs94 = errors;
+                                                      if (typeof data34.dev !== "boolean") {
+                                                        validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6 + "/dev", schemaPath: "#/properties/dependencies/items/properties/dev/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" }];
+                                                        return false;
+                                                      }
+                                                      var valid31 = _errs94 === errors;
+                                                    } else {
+                                                      var valid31 = true;
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        } else {
+                                          validate20.errors = [{ instancePath: instancePath + "/dependencies/" + i6, schemaPath: "#/properties/dependencies/items/type", keyword: "type", params: { type: "object" }, message: "must be object" }];
+                                          return false;
+                                        }
+                                      }
+                                      var valid30 = _errs82 === errors;
+                                      if (!valid30) {
+                                        break;
+                                      }
+                                    }
+                                  }
+                                } else {
+                                  validate20.errors = [{ instancePath: instancePath + "/dependencies", schemaPath: "#/properties/dependencies/type", keyword: "type", params: { type: "array" }, message: "must be array" }];
+                                  return false;
+                                }
+                              }
+                              var valid14 = _errs80 === errors;
+                            } else {
+                              var valid14 = true;
+                            }
                           }
                         }
                       }

@@ -103,9 +103,10 @@ export async function runStatus(cmd: Extract<Command, { kind: "status" }>, deps:
   const r = await prepareSnapshot(c, deps, root, configPath, config.value, {
     ...(cmd.detail !== undefined ? { detail: cmd.detail } : {}),
     ...(cmd.today !== undefined ? { today: cmd.today } : {}),
+    dryRun: cmd.dryRun,
   });
   if (!r.ok) return r.code;
-  const { snapshot, problems } = r.value;
+  const { snapshot, problems, depsLinea } = r.value;
 
   if (cmd.dryRun) {
     if (problems.length > 0) {
@@ -113,6 +114,7 @@ export async function runStatus(cmd: Extract<Command, { kind: "status" }>, deps:
       return 1;
     }
     deps.stdout(renderSnapshotJson(snapshot));
+    if (depsLinea !== null) c.crudo(depsLinea + "\n");
     return 0;
   }
   deps.stdout(renderStatus(snapshot));

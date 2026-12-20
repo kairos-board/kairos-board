@@ -1,0 +1,43 @@
+name: Radar semanal
+
+# Corrida semanal de CVE (OSV.dev). No usa IA ni instala dependencias: node ejecuta el TypeScript
+# de packages/radar directamente (sin dependencias de terceros).
+# Necesita el environment «radar» (solo la rama main) con el secreto RADAR_SECRET.
+# ANTHROPIC_API_KEY se agregará con el job de noticias (T2); este job no la recibe.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # lunes 00:00 en Guatemala
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  cve:
+    name: CVE (OSV.dev)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: radar
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: packages/radar/src
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.19"
+
+      # Los logs solo llevan contadores agregados.
+      - name: Consultar OSV y enviar los hits
+        env:
+          RADAR_SECRET: ${{ secrets.RADAR_SECRET }}
+          RADAR_API_BASE: https://kairos-board.pages.dev/api/v1
+        run: node --experimental-strip-types packages/radar/src/main.ts

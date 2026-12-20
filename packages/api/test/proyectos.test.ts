@@ -33,6 +33,7 @@ const CLAVES_PROYECTO = [
   "last_seen_at",
   "latest_received_at",
   "name",
+  "radar_enabled",
   "snapshot",
   "token_created_at",
   "token_hint",
@@ -412,6 +413,7 @@ describe("B1–B7: GET /api/v1/board (§4.4)", () => {
           created_at: AHORA.toISOString(),
           token_hint: "kbt_AbCd…",
           token_created_at: AHORA.toISOString(),
+          radar_enabled: false, // h2-diseno §2.1: apagado por defecto
           latest_received_at: null,
           last_seen_at: null,
           snapshot: null,

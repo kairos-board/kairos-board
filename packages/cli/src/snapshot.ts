@@ -10,6 +10,7 @@ import {
   summarizeTrack,
   type Detail,
   type Snapshot,
+  type SnapshotDependency,
   type SnapshotWarning,
   type Track,
 } from "@kairos-board/roadmap";
@@ -33,6 +34,8 @@ export interface BuildInput {
   /** --today */
   today?: string;
   commit?: string;
+  /** Dependencias del radar ya leídas y ordenadas (H2). Se copian tal cual si vienen y no están vacías. */
+  dependencies?: SnapshotDependency[];
 }
 
 export interface ProjectMismatch {
@@ -120,6 +123,7 @@ export function buildSnapshot(input: BuildInput): BuildResult {
     project: summarizeProject(nombre, tracks),
     tracks,
     warnings,
+    ...(input.dependencies !== undefined && input.dependencies.length > 0 ? { dependencies: input.dependencies } : {}),
   };
   return { ok: true, snapshot, notes };
 }

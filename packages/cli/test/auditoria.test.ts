@@ -160,7 +160,7 @@ describe("auditoría: stdout por tubería cerrada", () => {
 
     expect(stderr).not.toMatch(/node:events|Unhandled 'error' event|^\s+at /m);
     for (const linea of stderr.split("\n").filter((l) => l !== "")) {
-      expect(linea).toMatch(/^(Error|Error inesperado|Aviso): /);
+      expect(linea).toMatch(/^(Error|Error inesperado|Aviso|Dependencias para el radar): /);
     }
   }, 30_000);
 });

@@ -12,6 +12,8 @@ export interface KairosConfig {
   /** URL del servidor ya normalizada (sin `/` final). Si falta, se usa DEFAULT_SERVER (H1, §5.2). */
   server?: string;
   project_id?: string;
+  /** Radar (H2). Solo está si kairos.json lo trae; sin él, las dependencias se leen (`deps` por defecto es true). */
+  radar?: { deps: boolean };
 }
 
 export const CONFIG_FILE = "kairos.json";
@@ -25,7 +27,11 @@ export class ConfigError extends Error {
 
 /** Claves de H1: no se revisan como secretos (`project_id` contiene «id») y se validan aparte (§5.2). */
 const RESERVADAS = new Set(["server", "project_id"]);
-const CONOCIDAS = new Set(["version", "tracks", "detail"]);
+const CONOCIDAS = new Set(["version", "tracks", "detail", "radar"]);
+const CLAVES_RADAR = new Set(["deps"]);
+
+export const RADAR_ERROR = '«radar» en kairos.json debe ser un objeto, por ejemplo {"deps": false}.';
+export const RADAR_DEPS_ERROR = "«radar.deps» en kairos.json debe ser true o false.";
 
 export const SERVER_ERROR =
   "«server» en kairos.json debe ser una URL https:// sin usuario, query ni fragmento (o http://localhost para pruebas).";
@@ -84,6 +90,17 @@ export function parseConfig(text: string): { config: KairosConfig; notes: string
     }
   }
 
+  const radarCrudo = dato["radar"];
+  if (esObjeto(radarCrudo)) {
+    for (const clave of Object.keys(radarCrudo)) {
+      if (isSecretKey(clave)) {
+        throw new ConfigError(
+          `kairos.json tiene la clave «${sanitize(clave)}». Los secretos no van en kairos.json porque se versiona; quítala.`,
+        );
+      }
+    }
+  }
+
   const version = dato["version"];
   if (version !== 1) {
     const mostrado = version === undefined ? "sin valor" : sanitize(JSON.stringify(version));
@@ -133,6 +150,19 @@ export function parseConfig(text: string): { config: KairosConfig; notes: string
   const notes = Object.keys(dato)
     .filter((k) => !CONOCIDAS.has(k) && !RESERVADAS.has(k))
     .map((k) => `clave desconocida en kairos.json: «${sanitize(k)}». Se ignora.`);
+  if ("radar" in dato) {
+    if (!esObjeto(radarCrudo)) throw new ConfigError(RADAR_ERROR);
+    let deps = true;
+    if ("deps" in radarCrudo) {
+      const d = radarCrudo["deps"];
+      if (typeof d !== "boolean") throw new ConfigError(RADAR_DEPS_ERROR);
+      deps = d;
+    }
+    config.radar = { deps };
+    for (const k of Object.keys(radarCrudo)) {
+      if (!CLAVES_RADAR.has(k)) notes.push(`clave desconocida en kairos.json: «radar.${sanitize(k)}». Se ignora.`);
+    }
+  }
 
   return { config, notes };
 }

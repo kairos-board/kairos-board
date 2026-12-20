@@ -7,6 +7,7 @@ import { consola, consolaCapturada, sinAvisos, type Consola } from "./consola.js
 import { CredentialsError, credentialsPath, readCredentials } from "./credentials.js";
 import { depsH1, type Deps, type DepsH1 } from "./deps.js";
 import { findRoot, isInside } from "./io.js";
+import { RADAR_APAGADO } from "./lockfiles/index.js";
 import { renderSnapshotJson } from "./render.js";
 import { DEFAULT_SERVER, MAX_SNAPSHOT_BYTES, serverOrigin } from "./server.js";
 import { errorDeLimites, leerConfig, prepareSnapshot } from "./snapshot-body.js";
@@ -20,7 +21,7 @@ const MAX_SERVER_TEXT = 300;
 const MAX_DETAILS = 10;
 
 export type PushOutcome =
-  | { kind: "created" | "unchanged" | "sent" }
+  | { kind: "created" | "unchanged" | "sent"; dependenciesStored?: boolean }
   | { kind: "http"; status: number; code?: string; message?: string; details?: { path: string; message: string }[]; retryAfter?: number }
   | { kind: "redirect" }
   | { kind: "timeout" }
@@ -193,7 +194,12 @@ export async function sendSnapshot(a: {
     const cuerpo = jsonOnull(await Promise.race([leerConTope(res, MAX_RESPONSE_BYTES, control.signal), plazo]));
     if (res.status >= 200 && res.status < 300) {
       if (!esObjeto(cuerpo)) return { kind: "sent" };
-      return { kind: cuerpo["status"] === "unchanged" ? "unchanged" : "created" };
+      const guardadas = cuerpo["dependencies_stored"];
+      return {
+        kind: cuerpo["status"] === "unchanged" ? "unchanged" : "created",
+        // Solo un booleano cuenta; un servidor viejo no manda el campo.
+        ...(typeof guardadas === "boolean" ? { dependenciesStored: guardadas } : {}),
+      };
     }
     return errorDeHttp(res.status, cuerpo, retryAfter);
   } catch (e) {
@@ -403,9 +409,9 @@ async function pushNormal(
   }
 
   // 5. El snapshot, con la misma función que status --dry-run.
-  const r = await prepareSnapshot(c, deps, root, configPath, config.value, {});
+  const r = await prepareSnapshot(c, deps, root, configPath, config.value, { dryRun: cmd.dryRun });
   if (!r.ok) return r.code;
-  const { snapshot, problems } = r.value;
+  const { snapshot, problems, depsLinea } = r.value;
   if (problems.length > 0) {
     errorDeLimites(c, problems);
     return 1;
@@ -417,6 +423,7 @@ async function pushNormal(
   // 7. --dry-run: los mismos bytes en stdout y el destino en stderr.
   if (cmd.dryRun) {
     deps.stdout(body);
+    if (depsLinea !== null && !cmd.quiet) base.crudo(depsLinea + "\n");
     base.crudo(`Se enviaría a ${origin} · proyecto ${projectId ?? "sin vincular"} · token: ${token !== null ? "presente" : "ausente"}\n`);
     if (bytes > MAX_SNAPSHOT_BYTES) {
       base.aviso(`el snapshot pesa ${kib} KiB; el servidor acepta hasta 128 KiB y lo rechazaría.`);
@@ -442,6 +449,10 @@ async function pushNormal(
     timeoutMs,
   });
   if (d.stderr !== undefined) c.error(d.stderr);
+  if (depsLinea !== null && !cmd.quiet) {
+    const apagado = "dependenciesStored" in outcome && outcome.dependenciesStored === false;
+    base.crudo(depsLinea + (apagado ? RADAR_APAGADO : "") + "\n");
+  }
   if (d.aviso !== undefined) {
     // Decisión 5: --quiet no lo oculta. Con --hook va como motivo de la línea única de §5.5 (aclaración 1).
     if (avisoHook !== undefined) avisoHook(d.aviso.replace(/\.$/, ""));

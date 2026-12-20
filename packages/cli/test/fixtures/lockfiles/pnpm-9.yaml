@@ -1,0 +1,59 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@escopo/paquete':
+        specifier: ^1.0.0
+        version: 1.2.3
+      react:
+        specifier: ^19.0.0
+        version: 19.0.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.0.0(react@19.0.0)
+      biblioteca-local:
+        specifier: link:../biblioteca
+        version: link:../biblioteca
+      con-alias:
+        specifier: npm:barra@1.0.0
+        version: barra@1.0.0
+      del-workspace:
+        specifier: workspace:*
+        version: link:packages/a
+    optionalDependencies:
+      fsevents:
+        specifier: ^2.3.3
+        version: 2.3.3
+    devDependencies:
+      vitest:
+        specifier: ^2.0.0
+        version: 2.1.4(@types/node@22.0.0)
+
+  packages/web:
+    dependencies:
+      zod:
+        specifier: ^3.0.0
+        version: 3.23.8
+    devDependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.0.0
+      typescript:
+        specifier: ^5.0.0
+        version: 5.6.3
+
+packages:
+
+  react@19.0.0:
+    resolution: {integrity: sha512-ejemplo}
+    engines: {node: '>=0.10.0'}
+
+snapshots:
+
+  react@19.0.0: {}

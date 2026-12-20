@@ -1,0 +1,7 @@
+# dependencias de ejemplo
+requests==2.31.0
+Django>=4
+Flask_Cors===4.0.0
+requests[socks]==2.31.0 ; python_version>"3"
+numpy
+Foo_Bar.baz==1.0

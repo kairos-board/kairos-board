@@ -277,7 +277,8 @@ describe("EPIPE y errores de escritura (auditoría, fallo 4)", () => {
       hijo.stdout.once("data", () => hijo.stdout.destroy());
       hijo.on("close", (c) => resolve({ code: c, stderr: err }));
     });
-    expect(stderr).toBe("");
+    // La línea informativa del radar (H2 §1.5, C7) puede salir con --dry-run; nada más.
+    expect(stderr.split("\n").filter((l) => l !== "" && !l.startsWith("Dependencias para el radar: "))).toEqual([]);
     expect(code).toBe(0);
   }, 30_000);
 
