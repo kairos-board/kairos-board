@@ -146,3 +146,21 @@ describe("L47 sePuedeGuardar", () => {
     expect(sePuedeGuardar(respuestaBasica("x", { status: 200, headers: { "Cache-Control": "private, no-store" } }))).toBe(false);
   });
 });
+
+describe("cache_primero no guarda HTML (fallback del SPA de Pages)", () => {
+  it("un /icons/ inexistente que responde index.html con 200 no queda guardado", async () => {
+    const caches = new CacheStorageFalso();
+    const f = vi.fn(async () => respuestaBasica("<html>spa</html>", { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    const m = crearManejadores({ caches: caches as unknown as CacheStorage, fetch: f as unknown as typeof fetch, cacheName: "kairos-static-actual" });
+    await m.responder(req("/icons/viejo.png", "no-cors"));
+    expect(caches.todasLasClaves()).not.toContain(u("/icons/viejo.png"));
+  });
+
+  it("un PNG real sí se guarda", async () => {
+    const caches = new CacheStorageFalso();
+    const f = vi.fn(async () => respuestaBasica("png", { status: 200, headers: { "Content-Type": "image/png" } }));
+    const m = crearManejadores({ caches: caches as unknown as CacheStorage, fetch: f as unknown as typeof fetch, cacheName: "kairos-static-actual" });
+    await m.responder(req("/icons/icon-192.png", "no-cors"));
+    expect(caches.todasLasClaves()).toContain(u("/icons/icon-192.png"));
+  });
+});

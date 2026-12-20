@@ -2,6 +2,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { registrarSW } from "./sw/registrar";
 import "./estilos/escala.css";
 import "./estilos/temas/cuaderno.css";
 import "./estilos/componentes/base.css";
@@ -21,3 +22,5 @@ if (raiz !== null) {
     </StrictMode>,
   );
 }
+
+registrarSW();

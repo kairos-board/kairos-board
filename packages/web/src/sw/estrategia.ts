@@ -53,7 +53,9 @@ export function crearManejadores(deps: { caches: CacheStorage; fetch: typeof fet
     if (guardada) return guardada;
     try {
       const res = await deps.fetch(req);
-      if (sePuedeGuardar(res)) await cache.put(req, res.clone());
+      // Pages responde index.html con 200 ante una ruta que no existe: nunca guardar HTML como si fuera un estático.
+      const esHtml = /text\/html/i.test(res.headers.get("Content-Type") ?? "");
+      if (sePuedeGuardar(res) && !esHtml) await cache.put(req, res.clone());
       return res;
     } catch {
       return Response.error();

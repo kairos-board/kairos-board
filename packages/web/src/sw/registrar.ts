@@ -1,4 +1,4 @@
-// Registro del service worker. Es para E4: en E1 nadie lo llama todavía (main.tsx no lo importa).
+// Registro del service worker (E4): main.tsx lo llama al arrancar. Para apagarlo en una emergencia, ver scripts/sw-emergencia.js.
 // Solo en producción y si el navegador lo admite.
 export function registrarSW(): void {
   if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
