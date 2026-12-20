@@ -14,6 +14,8 @@ export interface Prefs {
   /** Claves de notas de quietud descartadas; máximo 20 (FIFO). */
   notasVistas?: string[];
   tema?: "cuaderno";
+  /** Frase del día; si falta, está encendida. */
+  frase?: boolean;
 }
 
 export const CLAVE_PREFS = "kairos.prefs.v1";
@@ -61,6 +63,7 @@ export function leerPrefs(s: Storage, login: string): Prefs {
     p.notasVistas = x.notasVistas.filter((k): k is string => typeof k === "string").slice(-MAX_NOTAS);
   }
   if (x.tema === "cuaderno") p.tema = "cuaderno";
+  if (typeof x.frase === "boolean") p.frase = x.frase;
   return p;
 }
 

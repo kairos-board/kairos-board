@@ -57,7 +57,7 @@ export function Tablero(props: {
 
   return (
     <main id="principal">
-      <Encabezado hoy={hoy} saludo={saludo(props.hora, props.prefs.nombre ?? null, board.user.login)} resumen={texto} nota={nota} />
+      <Encabezado hoy={hoy} saludo={saludo(props.hora, props.prefs.nombre ?? null, board.user.login)} resumen={texto} nota={nota} frase={props.prefs.frase !== false} />
       {board.projects.length === 0 ? (
         <PrimerosPasos api={props.api} despachar={props.despachar} onCreado={(project, t, server) => setToken({ token: t, project, server })} />
       ) : (

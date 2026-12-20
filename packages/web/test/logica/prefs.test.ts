@@ -169,3 +169,19 @@ describe("L52 leerCopia con caducidad (B4)", () => {
     expect(leerCopia(new StorageEnMemoria(), AHORA)).toBeNull();
   });
 });
+
+describe("FR3 leerPrefs · frase (F3)", () => {
+  it("falta → no hay clave frase (se lee como encendida)", () => {
+    expect(leerPrefs(conPrefs({ v: 1, login: "ana-dev" }), "ana-dev").frase).toBeUndefined();
+  });
+  it("false → apagada", () => {
+    expect(leerPrefs(conPrefs({ v: 1, login: "ana-dev", frase: false }), "ana-dev").frase).toBe(false);
+  });
+  it("true se conserva", () => {
+    expect(leerPrefs(conPrefs({ v: 1, login: "ana-dev", frase: true }), "ana-dev").frase).toBe(true);
+  });
+  it.each([["no"], [0], [null], [1], [[]]])("%j se descarta", (v) => {
+    const p = leerPrefs(conPrefs({ v: 1, login: "ana-dev", frase: v }), "ana-dev");
+    expect(p.frase).toBeUndefined();
+  });
+});

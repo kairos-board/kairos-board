@@ -105,11 +105,11 @@ describe("C34 abrir la configuración (W17, ux §12.6)", () => {
     expect(t).toContain("Devuelve el nombre del saludo y los colores a los de fábrica, y vuelve a mostrar las notas que descartaste.");
   });
 
-  it("no hay interruptores del diagrama ni módulos", async () => {
+  it("no hay interruptores del diagrama ni módulos (el único checkbox es el de la frase del día)", async () => {
     await montar();
     const user = userEvent.setup();
     const d = await abrirConfig(user);
-    expect(d.querySelectorAll('input[type="checkbox"], [role="switch"]')).toHaveLength(0);
+    expect(d.querySelectorAll('input[type="checkbox"], [role="switch"]')).toHaveLength(1);
     expect(norm(d.textContent)).not.toMatch(/módulo|Agregar módulos|Configurar el diagrama/i);
   });
 

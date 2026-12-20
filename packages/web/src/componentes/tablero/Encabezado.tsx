@@ -2,7 +2,8 @@
 import { useId, type ReactNode } from "react";
 import { Enlace } from "../../enrutador";
 import { tituloFecha } from "../../logica/formato";
-import { APP } from "../../textos";
+import { fraseDelDia } from "../../logica/frase";
+import { APP, FRASES } from "../../textos";
 
 export function CabeceraApp(props: { actualizando: boolean; onActualizar?: () => void; onConfigurar?: () => void; anuncio?: string }) {
   return (
@@ -29,7 +30,8 @@ export function CabeceraApp(props: { actualizando: boolean; onActualizar?: () =>
   );
 }
 
-export function Encabezado(props: { hoy: string; saludo: string; resumen: string; nota?: ReactNode }) {
+export function Encabezado(props: { hoy: string; saludo: string; resumen: string; nota?: ReactNode; frase?: boolean }) {
+  const f = props.frase === false ? null : fraseDelDia(props.hoy, FRASES);
   const idTitulo = useId();
   return (
     <section className="hello wrap" aria-labelledby={idTitulo}>
@@ -38,7 +40,12 @@ export function Encabezado(props: { hoy: string; saludo: string; resumen: string
           {tituloFecha(props.hoy)}
         </h1>
         <p className="greet">{props.saludo}</p>
-        <p className="lede" data-slot="frase"></p>
+        {f !== null ? (
+          <p className="lede" data-slot="frase">
+            {f.texto}
+            {f.autor !== null ? <span className="autor">{` — ${f.autor}`}</span> : null}
+          </p>
+        ) : null}
         {props.resumen !== "" ? <p className="lede">{props.resumen}</p> : null}
       </div>
       {props.nota ?? null}

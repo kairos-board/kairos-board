@@ -433,7 +433,23 @@ export const CONFIG = {
   predeterminado: "Volver a lo predeterminado",
   predeterminadoNota: "Devuelve el nombre del saludo y los colores a los de fábrica, y vuelve a mostrar las notas que descartaste.",
   predeterminadoListo: "Listo: nombre, colores y notas volvieron a lo predeterminado.",
+  frase: "Frase del día",
+  fraseMostrar: "Mostrar una frase sobre kairos debajo del saludo",
 } as const;
+
+// ---------- Frase del día (h1-web-frase.md) ----------
+export const FRASES: readonly { texto: string; autor: string | null }[] = [
+  { texto: "«Cuando somos, no solo colaboramos con el tiempo cronológico, sino que también tocamos el kairós y nos liberamos de las restricciones habituales del tiempo.»", autor: "Madeleine L'Engle" },
+  { texto: "«El kairós no es mensurable. El kairós es ontológico. En el kairós somos, estamos plenamente en la esencia.»", autor: "Madeleine L'Engle" },
+  { texto: "«Hay momentos en los que el kairós, el momento oportuno, se une al logos, la verdad eterna.»", autor: "Paul Tillich" },
+  { texto: "«Quiero que mi frágil y dolido corazón reconozca los fugaces kairós, los momentos eternos a medida que pasan.»", autor: null },
+  { texto: "«Todo tiene su tiempo, y todo lo que se quiere debajo del cielo tiene su hora.»", autor: "Eclesiastés 3:1" },
+  { texto: "«La vida es breve; el arte, largo; la ocasión, fugaz.»", autor: "Hipócrates" },
+  { texto: "«Conoce el momento oportuno.»", autor: "Pítaco de Mitilene" },
+  { texto: "«Chronos se mide; kairos se reconoce.»", autor: null },
+  { texto: "«No todo el tiempo pesa igual: hay horas que deciden semanas.»", autor: null },
+  { texto: "«Kairos no es el tiempo que pasa, sino el momento que importa.»", autor: null },
+];
 
 // ---------- Nota de quietud (ux-tablero.md §11.5) ----------
 export const QUIETUD = {

@@ -151,6 +151,18 @@ export function Configuracion(props: {
           </p>
         </fieldset>
 
+        <fieldset>
+          <legend>{CONFIG.frase}</legend>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={props.prefs.frase !== false}
+              onChange={(e) => props.onGuardarPrefs({ ...props.prefs, frase: e.target.checked })}
+            />{" "}
+            <span>{CONFIG.fraseMostrar}</span>
+          </label>
+        </fieldset>
+
         <ColoresProyecto
           proyectos={props.board.projects}
           colores={colores}

@@ -4,6 +4,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { fraseDelDia } from "../../src/logica/frase";
+import { FRASES } from "../../src/textos";
 import { board, hito, idDe, pista, proyecto, snapshot } from "../datos/fabricas";
 import { bitacora, huerto, ID, riego, tableroEjemplo, tesis } from "../datos/tablero-ejemplo";
 import { montarApp } from "./app";
@@ -43,14 +45,15 @@ async function enParaHoy(texto: string) {
 }
 
 describe("C13 título, saludo y espacio de la frase (W8)", () => {
-  it("h1 «Miércoles 16 de diciembre», «Buenas tardes, ana-dev.» y data-slot=frase vacío", async () => {
+  it("h1 «Miércoles 16 de diciembre», «Buenas tardes, ana-dev.» y data-slot=frase con la frase del día", async () => {
     await montarCon(tableroEjemplo());
     await screen.findByText("Buenas tardes, ana-dev.");
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent?.trim()).toBe("Miércoles 16 de diciembre");
     const frase = document.querySelector('[data-slot="frase"]');
     expect(frase).not.toBeNull();
-    expect(frase!.textContent?.trim()).toBe("");
+    // h1-web-frase.md F1/F2: encendida por defecto, trae la frase de hoy (2026-12-16) del banco
+    expect(frase!.textContent).toContain(fraseDelDia("2026-12-16", FRASES).texto);
   });
 
   it("a las 09:00 locales dice «Buenos días»", async () => {
