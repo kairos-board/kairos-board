@@ -1,11 +1,28 @@
 {
   "name": "kairos-board",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "CLI de Kairos Board: calcula el avance de tus ROADMAP.md y lo envía a tu tablero.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kairos-board/kairos-board.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/kairos-board/kairos-board#readme",
+  "bugs": {
+    "url": "https://github.com/kairos-board/kairos-board/issues"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
   "type": "module",
-  "bin": { "kairos": "./dist/cli.js" },
-  "files": ["dist", "LICENSE"],
+  "bin": {
+    "kairos": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

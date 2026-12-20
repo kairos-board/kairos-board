@@ -1,0 +1,100 @@
+name: Publish
+
+# Publica en npm al empujar un tag v*. Trusted publishing (OIDC): sin token guardado.
+# Dos jobs: `empaquetar` corre install, build y pruebas SIN id-token; `publicar` solo descarga los tgz
+# y publica, con id-token y el entorno `npm` (limitado a tags v* y con revisión del autor).
+# Configuración del trusted publisher en npmjs.com: repo kairos-board/kairos-board, workflow publish.yml, entorno npm.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  empaquetar:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Sin caché: la de pnpm la comparte ci.yml, que corre en pull_request.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: El tag coincide con la versión de los paquetes
+        run: |
+          for d in packages/roadmap packages/cli; do
+            v=$(node -p "require('./$d/package.json').version")
+            [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "::error::$d está en $v y el tag es $GITHUB_REF_NAME"; exit 1; }
+          done
+
+      # pnpm pack reemplaza workspace:* por la versión real.
+      - name: Empaquetar
+        run: |
+          mkdir -p "$RUNNER_TEMP/tgz"
+          pnpm --filter @kairos-board/roadmap pack --pack-destination "$RUNNER_TEMP/tgz"
+          pnpm --filter kairos-board pack --pack-destination "$RUNNER_TEMP/tgz"
+          ls "$RUNNER_TEMP/tgz"
+
+      - name: Revisar el contenido de los paquetes
+        run: |
+          for t in "$RUNNER_TEMP"/tgz/*.tgz; do
+            echo "== $t"
+            tar -tzf "$t" | tee /dev/stderr | grep -vE '^package/(dist/|LICENSE$|package\.json$|README\.md$)' && { echo "::error::archivos inesperados en $t"; exit 1; } || true
+          done
+          tar -xzOf "$RUNNER_TEMP"/tgz/kairos-board-[0-9]*.tgz package/package.json | grep -q 'workspace:' && { echo "::error::workspace: sin reemplazar"; exit 1; } || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tgz
+          path: ${{ runner.temp }}/tgz/*.tgz
+          if-no-files-found: error
+          retention-days: 3
+
+  publicar:
+    needs: empaquetar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC para trusted publishing y provenance; aquí no corre código del repo
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing exige npm >= 11.5.1; versión fijada.
+      - name: Instalar npm
+        run: npm install -g npm@11.21.3 && npm --version
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tgz
+          path: tgz
+
+      - name: Publicar @kairos-board/roadmap
+        run: npm publish tgz/kairos-board-roadmap-*.tgz --provenance --access public
+
+      - name: Publicar kairos-board
+        run: npm publish "$(ls tgz/kairos-board-[0-9]*.tgz)" --provenance

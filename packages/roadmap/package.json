@@ -3,11 +3,32 @@
   "version": "0.1.0",
   "description": "Lector del formato de ROADMAP v1 de Kairos Board: avance, siguiente tarea y fechas límite.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kairos-board/kairos-board.git",
+    "directory": "packages/roadmap"
+  },
+  "homepage": "https://github.com/kairos-board/kairos-board#readme",
+  "bugs": {
+    "url": "https://github.com/kairos-board/kairos-board/issues"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "files": ["dist", "LICENSE"],
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
