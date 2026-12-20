@@ -78,12 +78,10 @@ describe("gitCommit con un GitRunner falso", () => {
     soloRevParse(g.llamadas);
   });
 
-  it("G4: la pista no está en el commit (nueva o sin seguimiento) → sin commit, nota «no está en el último commit»", async () => {
+  it("G4: la pista no está en el commit (nueva, sin seguimiento o excluida de git) → sin commit y sin nota", async () => {
     const root = await raizCon();
     const g = gitFalso({ head: SHA40, blobs: {} });
-    expect(await gitCommit(root, await pistas(root, ["ROADMAP.md"]), g.run)).toEqual({
-      note: "no se incluye el commit porque ROADMAP.md no está en el último commit.",
-    });
+    expect(await gitCommit(root, await pistas(root, ["ROADMAP.md"]), g.run)).toEqual({});
     soloRevParse(g.llamadas);
   });
 

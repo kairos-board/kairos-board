@@ -265,12 +265,13 @@ describe("kairos status --dry-run: salida", () => {
     expect("commit" in JSON.parse(r.stdout)).toBe(false);
   });
 
-  it("pista que no está en el último commit → aviso «no está en el último commit»", async () => {
+  it("pista que no está en el último commit (p. ej. excluida de git) → sin commit y sin aviso", async () => {
     const dir = await proyecto({ "ROADMAP.md": EJEMPLO_ROADMAP });
     const g = gitFalso({ head: SHA40, blobs: {} });
     const r = await ejecutar(["status", "--dry-run"], dir, { git: g.run });
     expect(r.code).toBe(0);
-    expect(lineas(r.stderr)).toContain("Aviso: no se incluye el commit porque ROADMAP.md no está en el último commit.");
+    expect(r.stderr).not.toMatch(/último commit/);
+    expect("commit" in JSON.parse(r.stdout)).toBe(false);
   });
 });
 

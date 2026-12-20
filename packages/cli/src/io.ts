@@ -324,9 +324,8 @@ export async function gitCommit(
     if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return {};
     const ruta = rel.split(sep).join("/");
     const blob = (await run(["rev-parse", "--verify", "--quiet", `${head}:./${ruta}`], root))?.trim();
-    if (blob === undefined || !SHA1.test(blob)) {
-      return { note: `no se incluye el commit porque ${sanitize(file)} no está en el último commit.` };
-    }
+    // Sin aviso: es lo normal cuando el ROADMAP vive fuera de git (excluido o nunca versionado).
+    if (blob === undefined || !SHA1.test(blob)) return {};
     if (gitBlobId(bytes) !== blob) return { note: `no se incluye el commit porque ${sanitize(file)} tiene cambios sin commit.` };
   }
   return { commit: head };
