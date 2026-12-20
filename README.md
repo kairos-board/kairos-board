@@ -16,19 +16,46 @@ En griego hay dos palabras para el tiempo: *chronos*, el tiempo que corre, y *ka
 
 El modelo es *push*: el tablero no se conecta a tu repositorio, solo recibe lo que tú envías.
 
+## El tablero web
+
+Abre [kairos-board.pages.dev](https://kairos-board.pages.dev). El tablero ordena tus proyectos por lo que conviene hacer primero: qué tarea sigue en cada uno, cuándo vence cada hito y cómo avanza en una línea de tiempo con fechas límite. Al abrir un proyecto ves su detalle, su historial y su configuración.
+
+### Entrar con GitHub
+
+Pulsa «Entrar con GitHub». Kairos solo recibe tu login público de GitHub; no pide acceso a tus repositorios ni a tu correo. Por ahora la beta es cerrada: solo entran las cuentas invitadas. Las sesiones duran 30 días. «Salir» borra del dispositivo los datos del tablero.
+
+### Conectar un proyecto
+
+1. En la carpeta del proyecto, corre `kairos init`.
+2. En la web, crea el proyecto en «Primeros pasos». El tablero muestra su token una sola vez: cópialo.
+3. Corre el comando `kairos link <project_id>` que muestra la web, desde la misma carpeta. Pega el token cuando lo pida; no se ve mientras lo pegas.
+4. Envía el avance con `kairos push`. Antes, `kairos push --dry-run` muestra el JSON exacto que se enviaría.
+
+Si pierdes el token, rótalo en la configuración del proyecto. El token anterior deja de funcionar.
+
+### Instalarla como app
+
+La web es una PWA: se instala sin tienda y se abre en su propia ventana.
+
+- **iPhone:** abre el tablero en Safari, pulsa el botón Compartir y elige «Agregar a pantalla de inicio».
+- **Android:** abre el tablero en Chrome, abre el menú (⋮) y elige «Instalar aplicación» o «Agregar a la pantalla principal», según la versión.
+
+Sin red, la app muestra la última copia guardada en el dispositivo.
+
 ## Estado
 
-En desarrollo. Hoy funciona:
+En beta cerrada. Hoy funciona:
 
 - El lector del formato de ROADMAP v1, con su especificación y 31 casos de conformidad.
 - El CLI: `kairos init`, `status`, `link`, `push` y `hook`.
-- La API (Cloudflare Workers + D1), que por ahora solo corre en local, para desarrollo y pruebas.
+- El tablero web, en [kairos-board.pages.dev](https://kairos-board.pages.dev): tablero, detalle, línea de tiempo y app instalable.
+- La API (Cloudflare Workers + D1), que recibe los envíos del CLI.
 
 Todavía no hay:
 
-- Servidor público: la API no está desplegada, así que `kairos link` y `kairos push` todavía no tienen un tablero real al que enviar.
+- Acceso abierto: la entrada es solo por invitación.
 - Paquete en npm: el CLI se instala desde este repositorio.
-- Interfaz web ni radar semanal.
+- Radar semanal de noticias.
 
 ## Probarlo desde el repositorio
 
@@ -80,7 +107,7 @@ kairos status --dry-run
 
 ### Vincular y enviar
 
-Estos comandos ya existen, pero necesitan un servidor, y todavía no hay uno público. Así se usarán: `kairos link` vincula la carpeta con un proyecto del tablero y guarda su token fuera del repositorio:
+`kairos link` vincula la carpeta con un proyecto del tablero y guarda su token fuera del repositorio. Los pasos completos están en [Conectar un proyecto](#conectar-un-proyecto):
 
 ```sh
 kairos link <project_id>
