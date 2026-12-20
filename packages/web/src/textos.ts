@@ -1,7 +1,7 @@
 // Todas las cadenas de la interfaz (DW20). Tono: nota para uno mismo, sin «!» ni frases de deuda (W23).
 // Los textos del ROADMAP y del radar son datos no confiables: aquí solo se interpolan como texto plano.
 import type { ApiError } from "./api/cliente";
-import { enDias, fechaLarga, haceDias, plural, unirLista } from "./logica/formato";
+import { enDias, fechaCorta, fechaLarga, haceDias, plural, unirLista } from "./logica/formato";
 import type { Resumen } from "./logica/resumen";
 import type { DatoViejo, Motivo } from "./logica/urgencia";
 
@@ -209,6 +209,95 @@ export function resumenTexto(r: Resumen): string {
   if (r.avanceSemana !== null && r.avanceSemana.length > 0) partes.push(`Esta semana hubo avance en ${unirLista(r.avanceSemana)}.`);
   return partes.join(" ");
 }
+
+// ---------- Línea de tiempo (E3, W19; proto/direccion-d2.html trackRow, showTip, togglePanel) ----------
+type EstadoFecha = keyof typeof ESTADO_FECHA;
+/** «venció» / «vencía» (cumplido, decisión de E3) / «vence». */
+const verboFecha = (s: EstadoFecha) => (s === "overdue" ? "venció" : s === "met" ? "vencía" : "vence");
+const estimacion = (dias: number) => `Estimación: faltan ${dias} ${plural(dias, "día", "días")} y lleva menos de la mitad.`;
+
+export const GANTT = {
+  titulo: "Línea de tiempo",
+  ayuda: "Cursor sobre un hito: su avance. Clic: sus tareas.",
+  comoSeLee: "¿Cómo se lee?",
+  esquina: "Proyecto y pista",
+  lista: (hoy: string) => `Proyectos en la línea de tiempo. Hoy es ${fechaLarga(hoy)}.`,
+  hoy: "Hoy",
+  pct: (p: number | null) => (p === null ? "—" : `${p} %`),
+  nPistas: (n: number) => ` · ${n} pistas`,
+  pista: "pista",
+  /** «Tienda Ceiba · pista Pagos». */
+  etiqueta: (proyecto: string, pista: string | null) => `${proyecto}${pista ? ` · pista ${pista}` : ""}`,
+  desde: (fecha: string) => `desde ${fechaCorta(fecha)}`,
+  desdeTitulo: (fuente: "primer_push" | "alta") => (fuente === "primer_push" ? "Día del primer push" : "Día del alta del proyecto"),
+  sinFecha: (n: number) => `+${n} ${plural(n, "hito sin fecha", "hitos sin fecha")}`,
+  sinFechas: "Sin fechas límite",
+  retraso: (id: string, dias: number) => `${id}: ${dias} ${plural(dias, "día", "días")} de retraso`,
+  estimacion,
+  tareasPeso: (done: number, total: number, p: number | null) =>
+    `${done} de ${total} tareas${p === null ? "" : ` · ${p} % del peso`}`,
+  // «D de T tareas» siempre en plural, como el prototipo (trackRow, showTip) y las pruebas de E3.
+  /** aria-label del bloque: «‹etiqueta›, ‹hito›: D de T tareas, P %. ‹Estado›, vence el ‹fecha›[, fecha firme]. Va del … al ….» */
+  ariaHito: (o: {
+    etiqueta: string;
+    hito: string;
+    done: number;
+    total: number;
+    percent: number | null;
+    status: EstadoFecha;
+    fecha: string;
+    firme: boolean;
+    desde: string;
+    estimacion: number | null;
+    siguiente: boolean;
+  }) =>
+    `${o.etiqueta}, ${o.hito}: ${o.done} de ${o.total} tareas${o.percent === null ? "" : `, ${o.percent} %`}. ` +
+    `${ESTADO_FECHA[o.status]}, ${verboFecha(o.status)} el ${fechaLarga(o.fecha)}${o.firme ? ", fecha firme" : ""}. ` +
+    `Va del ${fechaLarga(o.desde)} al ${fechaLarga(o.fecha)}.` +
+    (o.estimacion === null ? "" : ` ${estimacion(o.estimacion)}`) +
+    (o.siguiente ? " Es el siguiente hito." : ""),
+  // Ficha
+  estadoFicha: (status: EstadoFecha, fecha: string, firme: boolean) =>
+    `${ESTADO_FECHA[status]}: ${verboFecha(status)} el ${fechaLarga(fecha)}${firme ? " (firme)" : ""}`,
+  empiezaPrimero: (desde: string, fuente: "primer_push" | "alta") =>
+    `Empieza el ${fechaCorta(desde)}, ${fuente === "primer_push" ? "día del primer push" : "día del alta del proyecto"}.`,
+  empiezaTras: (desde: string) => `Empieza al terminar el hito anterior (${fechaCorta(desde)}).`,
+  empiezaSemanaPrevia: "Vence el mismo día o antes que el hito anterior; se dibuja desde una semana antes.",
+  fichaHecho: "Hecho",
+  fichaClic: "Clic para ver las tareas",
+  // Panel de tareas
+  panel: (hito: string, proyecto: string) => `Tareas de ${hito}, ${proyecto}`,
+  panelTitulo: (etiqueta: string, hito: string) => `${etiqueta} — ${hito}`,
+  cerrar: "Cerrar",
+  sinTareas: "Este hito no tiene tareas.",
+  resumen: (proyecto: string, id: string, done: number, total: number) =>
+    `${proyecto} manda solo el resumen, así que aquí no aparecen sus tareas: de ${id} se sabe que lleva ${done} de ${total}.`,
+  resumenSiguiente: ["La siguiente es «", "»."] as const,
+  resumenComo: ["Si quieres verlas aquí, pon ", " en ", " y vuelve a hacer ", "."] as const,
+  // Píldora de siguiente tarea
+  pildoraK: { siguiente: "siguiente", mientras: "mientras tanto", esperando: "esperando a terceros", pausa: "en pausa · al volver" } as const,
+  pildoraAria: (o: { k: string; esperaTerceros: boolean; etiqueta: string; texto: string; destino: string | null }) =>
+    `${o.esperaTerceros ? "Esperando a terceros. " : ""}${o.k.charAt(0).toLocaleUpperCase("es")}${o.k.slice(1)} en ${o.etiqueta}: ${o.texto}.` +
+    (o.destino === null ? "" : ` Abre las tareas de ${o.destino}.`),
+  pildoraTitulo: (etiqueta: string, k: string, texto: string, esperando: readonly string[]) =>
+    `${etiqueta}: ${esperando.length > 0 ? `esperando a terceros (${esperando.join(", ")}); ` : ""}${k} — ${texto}`,
+  // Leyenda (lista del prototipo; «Cómo se lee» queda solo en la configuración)
+  leyenda: "Leyenda",
+  leyendaHito: "Hito: relleno = hecho, rayado = lo que falta",
+  leyendaBanderin: "Banderín: fecha límite del hito (el bloque termina ahí)",
+  leyendaBanderinMuestra: "8 ene",
+  leyendaFirme: "Fecha firme: borde doble y fecha subrayada doble",
+  leyendaPista: "Pista: un ROADMAP del proyecto, con sus propios hitos",
+  leyendaPistaMuestra: "pista Web",
+  leyendaSiguiente: "Siguiente tarea de la pista, colgada de su hito",
+  leyendaSiguienteMuestra: ["siguiente ›", "tarea"] as const,
+  leyendaRiesgo: "En riesgo: lo arrastra un hito vencido",
+  leyendaEstimacion: "Fecha firme cerca con poco hecho (estimación)",
+  leyendaRetraso: "Días de retraso",
+  leyendaFresca: "Datos de esta semana",
+  leyendaAging: "Punteado: datos de 8 a 14 días",
+  leyendaVieja: "Gris: más de 14 días",
+} as const;
 
 // ---------- Primeros pasos (ux-tablero.md §12.2) ----------
 export const PASOS = {

@@ -4,7 +4,7 @@ import type { HistoryDay, Milestone, Track } from "../api/tipos";
 import { diaLocalDeInstante, diasEntre, partes, sumarDias } from "./fechas";
 import { MESES_CORTOS } from "./formato";
 import { esRiesgoAnticipado } from "./riesgo";
-import { hitoDeSiguiente, TAREA_SIN_TEXTO } from "./siguiente";
+import { hitoDeSiguiente, SIN_TAREA_PENDIENTE, TAREA_SIN_TEXTO } from "./siguiente";
 
 export const VENTANA_ATRAS = 45;
 export const VENTANA_ADELANTE = 165;
@@ -56,6 +56,8 @@ export interface Bloque {
   angosto: boolean;
   medio: boolean;
   esPrimero: boolean;
+  /** El hito vence el mismo día o antes que el anterior: se dibuja desde fecha − 7 (§5.10). */
+  semanaPrevia: boolean;
   banderinInicio: boolean;
   banderinFin: boolean;
   retraso: { izq: number; ancho: number } | null;
@@ -90,7 +92,7 @@ function pildoraDe(track: Track, hoy: string, v: Ventana, inactivo: boolean): Pi
   const n = track.next;
   let base: Omit<Pildora, "x" | "aDerecha"> | null;
   if (inactivo) {
-    base = { k: "pausa", texto: n.task === null ? "sin tarea pendiente" : n.task || TAREA_SIN_TEXTO, hitoDestino: n.milestone, conTallo: true };
+    base = { k: "pausa", texto: n.task === null ? SIN_TAREA_PENDIENTE : n.task || TAREA_SIN_TEXTO, hitoDestino: n.milestone, conTallo: true };
   } else if (n.task !== null) {
     base = { k: "siguiente", texto: n.task || TAREA_SIN_TEXTO, hitoDestino: n.milestone, conTallo: true };
   } else if (n.meanwhile !== null) {
@@ -127,7 +129,8 @@ export function geometriaPista(track: Track, inicio: string, hoy: string, v: Ven
   let previo = inicio;
   conFecha.forEach(({ m, i }, k) => {
     const hasta = m.deadline!.date;
-    const desde = previo < hasta ? previo : sumarDias(hasta, -7);
+    const semanaPrevia = !(previo < hasta);
+    const desde = semanaPrevia ? sumarDias(hasta, -7) : previo;
     previo = hasta;
     const a = x(desde, v);
     const z = x(hasta, v);
@@ -147,6 +150,7 @@ export function geometriaPista(track: Track, inicio: string, hoy: string, v: Ven
       angosto: ancho < 3.4,
       medio: ancho < 9,
       esPrimero: k === 0,
+      semanaPrevia,
       banderinInicio: k === 0 && a >= 0 && ancho >= 12,
       banderinFin: z <= 100,
       retraso: vencido ? { izq: recortar(z), ancho: Math.max(0, recortar(xHoy) - recortar(z)) } : null,
@@ -182,12 +186,18 @@ export interface DOMRectLike {
   height: number;
 }
 
-/** Posición de la ficha: centrada sobre el botón, dentro de la vista; debajo si no cabe arriba. */
+export const MARGEN_FICHA = 8;
+
+/**
+ * Posición (fixed, en px) de la ficha, como en el prototipo D2 (showTip): alineada con el borde izquierdo del botón
+ * y recortada para no salir por la derecha; 8 px encima del botón y, si ahí no cabe, 8 px debajo. Nunca queda a
+ * menos de 8 px del borde izquierdo de la vista.
+ */
 export function posicionFicha(boton: DOMRectLike, ficha: { w: number; h: number }, vista: { w: number; h: number }): { left: number; top: number } {
-  const margen = 8;
-  const left = Math.min(Math.max(margen, boton.left + boton.width / 2 - ficha.w / 2), Math.max(margen, vista.w - ficha.w - margen));
-  const arriba = boton.top - ficha.h - margen;
-  const top = arriba >= margen ? arriba : Math.min(boton.top + boton.height + margen, Math.max(margen, vista.h - ficha.h - margen));
+  const m = MARGEN_FICHA;
+  const left = Math.max(m, Math.min(boton.left, vista.w - ficha.w - m));
+  const arriba = boton.top - ficha.h - m;
+  const top = arriba < m ? boton.top + boton.height + m : arriba;
   return { left, top };
 }
 

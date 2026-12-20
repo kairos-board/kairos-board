@@ -1,4 +1,4 @@
-// Pantalla del tablero (E1): encabezado, «Para hoy», tarjetas activas y «En pausa o terminados».
+// Pantalla del tablero (E1, E3): encabezado, línea de tiempo, «Para hoy», tarjetas activas y «En pausa o terminados».
 import { useId, useMemo, useState } from "react";
 import type { ClienteApi } from "../../api/cliente";
 import type { Board, Proyecto } from "../../api/tipos";
@@ -11,6 +11,7 @@ import { planificar } from "../../logica/urgencia";
 import type { Prefs } from "../../prefs/prefs";
 import { APP, resumenTexto, TABLERO } from "../../textos";
 import { TokenUnaVez } from "../config/TokenUnaVez";
+import { Gantt } from "../gantt/Gantt";
 import { Encabezado } from "./Encabezado";
 import { NotaQuietud } from "./NotaQuietud";
 import { ParaHoy } from "./ParaHoy";
@@ -26,6 +27,8 @@ export function Tablero(props: {
   api: ClienteApi;
   despachar: (a: Accion) => void;
   onGuardarPrefs: (p: Prefs) => void;
+  /** «¿Cómo se lee?» del Gantt: abre la configuración, que empieza con la figura. */
+  onComoSeLee?: () => void;
 }) {
   const idProyectos = useId();
   const idPausa = useId();
@@ -59,6 +62,9 @@ export function Tablero(props: {
         <PrimerosPasos api={props.api} despachar={props.despachar} onCreado={(project, t, server) => setToken({ token: t, project, server })} />
       ) : (
         <>
+          {plan.activos.length + plan.inactivos.length > 0 ? (
+            <Gantt plan={plan} historias={props.historias} colores={colores} hoy={hoy} onComoSeLee={props.onComoSeLee} />
+          ) : null}
           <ParaHoy plan={plan} colores={colores} />
           {plan.activos.length + plan.sinEnvio.length > 0 ? (
             <section className="wrap" aria-labelledby={idProyectos}>

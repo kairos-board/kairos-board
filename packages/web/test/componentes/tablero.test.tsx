@@ -35,6 +35,13 @@ function seccionDe(texto: RegExp): HTMLElement {
   return (h.closest("section") ?? h.parentElement)! as HTMLElement;
 }
 
+// La píldora del Gantt (E3) repite la tarea: se busca solo dentro de «Para hoy».
+async function enParaHoy(texto: string) {
+  const h = await screen.findByRole("heading", { name: /^Para hoy$/ });
+  const sec = (h.closest("section") ?? h.parentElement) as HTMLElement;
+  return within(sec).findByText(texto);
+}
+
 describe("C13 título, saludo y espacio de la frase (W8)", () => {
   it("h1 «Miércoles 16 de diciembre», «Buenas tardes, ana-dev.» y data-slot=frase vacío", async () => {
     await montarCon(tableroEjemplo());
@@ -76,7 +83,7 @@ describe("C14 nombre del saludo guardado (W8)", () => {
 describe("C15 «Para hoy» y «Si te queda tiempo» (W9)", () => {
   it("muestra el primero por urgencia con su tarea, contexto, chip y antigüedad; luego los 3 siguientes", async () => {
     await montarCon(tableroEjemplo());
-    await screen.findByText("Calibrar el sensor de humedad");
+    await enParaHoy("Calibrar el sensor de humedad");
     const paraHoy = seccionDe(/^Para hoy$/);
     const t = paraHoy.textContent ?? "";
     expect(t).toContain("Calibrar el sensor de humedad");
@@ -99,7 +106,7 @@ describe("C15 «Para hoy» y «Si te queda tiempo» (W9)", () => {
 
   it("«Hoy toca» y «For today» no aparecen", async () => {
     await montarCon(tableroEjemplo());
-    await screen.findByText("Calibrar el sensor de humedad");
+    await enParaHoy("Calibrar el sensor de humedad");
     expect(document.body.textContent).not.toMatch(/Hoy toca|For today/i);
   });
 });
@@ -223,7 +230,7 @@ describe("C21 frescura del dato (W11)", () => {
 describe("C41 historiales que tardan (W22)", () => {
   it("tarjetas y «Para hoy» visibles; sin nota de quietud ni frase de avance; sin errores", async () => {
     await montarCon(tableroEjemplo(), { "GET /api/v1/projects/:id/history": () => new Promise<Response>(() => {}) });
-    await screen.findByText("Calibrar el sensor de humedad");
+    await enParaHoy("Calibrar el sensor de humedad");
     await esperarTarjeta(ID.huerto);
     expect(document.body.textContent).not.toMatch(/sin moverse/);
     expect(document.body.textContent).not.toMatch(/Esta semana hubo avance/);
@@ -232,7 +239,7 @@ describe("C41 historiales que tardan (W22)", () => {
 
   it("historiales que fallan → igual, sin aviso visible", async () => {
     await montarCon(tableroEjemplo(), { "GET /api/v1/projects/:id/history": () => json({ error: { code: "internal", message: "x" } }, 500) });
-    await screen.findByText("Calibrar el sensor de humedad");
+    await enParaHoy("Calibrar el sensor de humedad");
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/historial no cargó/);

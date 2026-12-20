@@ -3,6 +3,7 @@ import type { Milestone, Track } from "../api/tipos";
 import type { Fila } from "./urgencia";
 
 export const TAREA_SIN_TEXTO = "(tarea sin texto)";
+export const SIN_TAREA_PENDIENTE = "sin tarea pendiente";
 
 export type Siguiente =
   | { k: "tarea"; track: Track; tarea: string; hito: string }

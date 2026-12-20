@@ -274,6 +274,7 @@ export function App() {
         api={api}
         despachar={despachar}
         onGuardarPrefs={guardarPreferencias}
+        onComoSeLee={() => setConfigAbierta("inicio")}
       />
     );
   } else if (ruta.nombre === "proyecto") {

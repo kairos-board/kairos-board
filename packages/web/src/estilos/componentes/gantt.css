@@ -1,0 +1,127 @@
+/* Línea de tiempo (E3, W19): port de proto/direccion-d2.html. Solo variables del tema y de escala.css.
+   Las posiciones llegan como --x / --w (números de logica/gantt.ts en %); el resto es fijo. */
+.gantt .sec-h .tools { display: flex; gap: var(--sp-4); align-items: baseline; flex-wrap: wrap; }
+.gantt .sec-h .tools p { margin: 0; font-size: var(--fs-s); }
+
+.tlbox { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+.tl { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius) var(--radius) 0 0; container-type: inline-size; }
+.tl-in { position: relative; min-width: 72rem; isolation: isolate; font-family: var(--font-ui); font-variant-numeric: tabular-nums lining-nums; }
+.tl-head, .tl-foot { display: grid; grid-template-columns: var(--lane-label) 1fr; }
+.tl-head { height: 2.4rem; border-bottom: 1px solid var(--rule); }
+.tl-foot { height: 2.6rem; }
+.tl-in .corner { position: sticky; left: 0; z-index: 7; background: var(--surface); border-right: 2px solid var(--margin); padding: 0 var(--sp-3); display: flex; align-items: center; font-size: var(--fs-xs); color: var(--ink-2); }
+.tl-in .axis { position: relative; }
+.tl-in .axis .m { position: absolute; top: 0; bottom: 0; left: var(--x, 0%); padding: .55rem 0 0 .35rem; border-left: 1px solid var(--rule); font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; line-height: 1.2; }
+.tl-in .axis .m.first { border-left: 0; }
+.tl-body { padding: var(--sp-3) 0 var(--sp-1); }
+.tl-in .grid, .tl-in .overlay { position: absolute; top: 2.4rem; bottom: 0; left: var(--lane-label); right: 0; pointer-events: none; }
+.tl-in .grid { z-index: 1; }
+.tl-in .grid .gl { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px dashed var(--rule); }
+/* Línea de hoy: sin punto, por encima de todos los bloques (z 5) y bajo la columna de nombres; sobresale abajo con «Hoy» */
+.tl-in .overlay { z-index: 5; }
+.nowline { position: absolute; top: 0; bottom: 1.35rem; left: var(--x); width: 3px; margin-left: -1.5px; background: var(--today); box-shadow: 0 0 0 1.5px var(--surface); border-radius: 0 0 2px 2px; }
+.nowlab { position: absolute; bottom: .1rem; left: var(--x); transform: translateX(-50%); color: var(--today); font-weight: 700; font-size: var(--fs-s); line-height: 1.2rem; white-space: nowrap; }
+
+/* Franja: una por proyecto, separadas con --lane-gap */
+.lane { position: relative; display: grid; grid-template-columns: var(--lane-label) 1fr; background: var(--band); margin-top: var(--lane-gap); }
+.lane:first-child { margin-top: 0; }
+.lname { position: sticky; left: 0; z-index: 6; background: var(--band); border-right: 2px solid var(--margin); padding: .5rem var(--sp-3) .4rem; line-height: 1.25; min-width: 0; }
+.lname .head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--sp-2); align-items: center; }
+.lname .who { min-width: 0; }
+.lname b { display: block; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-body); }
+.lname small { display: block; color: var(--ink-2); font-size: var(--fs-xs); }
+.lname .health .age { display: none; }
+.lname.sub, .trow.t2 { border-top: 1px dotted var(--rule); }
+.lname.sub { padding-top: calc(var(--bar-top) - .1rem); }
+/* Nombre de pista: la clave para leer «dos H0» */
+.trk { display: inline-flex; align-items: center; gap: .3rem; margin-top: .35rem; max-width: 100%; padding: 0 .4rem 0 .3rem; border: 1px solid var(--pc); border-left-width: 3px; border-radius: var(--radius); background: var(--surface); font-size: var(--fs-xs); line-height: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk .k { color: var(--ink-2); }
+.lname.sub .trk { margin-top: 0; }
+.trow { position: relative; z-index: 2; height: var(--row-h); }
+
+/* Inicio de la barra: poste del color del proyecto (punteado si empezó antes de la ventana) */
+.post { position: absolute; top: var(--bar-top); height: var(--bar-h); left: var(--x); border-left: 3px solid var(--pc); }
+.post.clip { border-left-style: dashed; }
+/* Banderines: fecha de fin de cada hito (derecha) y día del primer push (izquierda) */
+.dl, .sl { position: absolute; top: calc(var(--bar-top) - var(--dates-h)); height: var(--dates-h); display: flex; align-items: center; gap: .2rem; font-size: .75rem; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+.dl { left: calc(var(--x) - 4px); transform: translateX(-100%); padding-right: .3rem; border-right: 1.5px solid var(--pc); }
+.dl.overdue { color: var(--late); font-weight: 700; }
+.dl.firm .d { text-decoration: underline double; text-underline-offset: 2px; color: var(--ink); }
+.dl .ic { width: .8rem; height: .8rem; }
+.sl { left: calc(var(--x) + 2px); padding-left: .3rem; border-left: 1.5px solid var(--pc); }
+.paused .dl, .paused .sl { border-color: var(--old); }
+
+/* Bloque de hito: rayado = lo que falta; relleno = lo hecho. El hueco entre hitos lo pone --gap-ms. */
+.ms { position: absolute; top: var(--bar-top); height: var(--bar-h); left: calc(var(--x) + 4px); width: max(1.6rem, calc(var(--w) - var(--gap-ms))); padding: 0; border: 1.5px solid var(--pc); border-radius: var(--radius); cursor: pointer; overflow: hidden; display: flex; align-items: center;
+  background: var(--surface) repeating-linear-gradient(-45deg, var(--pc) 0 1.25px, transparent 1.25px 6px); }
+.ms .fill { position: absolute; inset: 0 auto 0 0; background: var(--pc); }
+.ms .tag { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .25rem; margin-left: .2rem; padding: 0 .35rem; height: 1.25rem; border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 700 .75rem/1 var(--font-ui); white-space: nowrap; }
+.ms .tag .ic { width: .8rem; height: .8rem; }
+.ms .tgtrk { font-weight: 400; color: var(--ink-2); }
+.ms.mid .tgtrk { display: none; }
+.ms.narrow .tag .t { display: none; }
+.ms.firm { border-right: 5px double var(--ink); }
+.ms.clip { border-left-style: dashed; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.ms[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.ms:hover .tag, .ms:focus-visible .tag { text-decoration: underline; }
+.paused .ms { --pc: var(--old); border-style: dashed; }
+/* Retraso: de la fecha vencida a hoy */
+.debt { position: absolute; top: calc(var(--bar-top) + var(--bar-h) + 3px); height: 5px; left: var(--x); width: var(--w); background: var(--late); border-radius: 0 3px 3px 0; }
+.debt::after { content: ""; position: absolute; right: -1px; top: -3px; width: 2px; height: 11px; background: var(--late); }
+.nodate { position: absolute; top: calc(var(--bar-top) + .2rem); left: var(--x); margin-left: .6rem; font-size: var(--fs-xs); color: var(--ink-2); border: 1px dashed var(--ink-2); border-radius: var(--radius); padding: 0 .35rem; background: var(--surface); white-space: nowrap; line-height: 1.35rem; }
+.nodate.low { top: var(--pill-top); left: auto; right: .6rem; line-height: calc(var(--pill-h) - 2px); }
+.cap { position: absolute; top: var(--bar-top); height: var(--bar-h); left: var(--x); display: flex; align-items: center; margin-left: .45rem; }
+.cap .mono { height: 1.25rem; min-width: 1.6rem; font-size: .6875rem; }
+
+/* Siguiente tarea: forma propia (píldora redonda), etiqueta «siguiente» y un tallo que la cuelga de su hito */
+.pill { position: absolute; top: var(--pill-top); left: calc(var(--x) + 6px); max-width: 26rem; height: var(--pill-h); display: flex; align-items: center; gap: .4rem; padding: 0 .65rem 0 .2rem; border: 1px solid var(--pc); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: var(--fs-xs); cursor: pointer; white-space: nowrap; }
+.pill::before { content: ""; position: absolute; left: .95rem; bottom: 100%; height: var(--stem); border-left: 1.5px solid var(--pc); }
+.pill.mw::before { display: none; }
+.pill.right { left: calc(var(--x) - 6px); transform: translateX(-100%); }
+.pill.right::before { left: auto; right: .95rem; }
+.pill .mono { height: 1.2rem; min-width: 1.55rem; border-radius: 999px; font-size: .6875rem; }
+.pill .k { font-variant: small-caps; letter-spacing: .04em; color: var(--ink-2); font-size: var(--fs-xs); margin-right: -.15rem; }
+.pill .k::after { content: " ›"; }
+.pill .tx { overflow: hidden; text-overflow: ellipsis; }
+span.pill { cursor: default; }
+button.pill:hover .tx, button.pill:focus-visible .tx { text-decoration: underline; }
+.paused .pill { --pc: var(--old); border-style: dashed; }
+.paused .pill::before { border-left-style: dashed; }
+
+/* Panel de tareas de un hito (al hacer clic): ocupa el ancho visible del diagrama, aunque se haya desplazado */
+.gpanel { grid-column: 1 / -1; position: sticky; left: 0; z-index: 6; width: min(100%, 100cqi); border-top: 1px solid var(--rule); background: var(--surface); padding: var(--sp-3) var(--sp-4) var(--sp-4); font-family: var(--font-body); overflow-wrap: anywhere; }
+.gpanel header { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+.gpanel h3 { margin: 0; font-size: var(--fs-m); }
+.gpanel .close { margin-left: auto; }
+.gpanel p { margin: var(--sp-2) 0 0; max-width: 46rem; }
+.gpanel .meta { color: var(--ink-2); font-size: var(--fs-s); }
+.gpanel .tasks { margin-top: var(--sp-2); columns: 2 18rem; column-gap: var(--sp-6); }
+.gpanel .tasks li { break-inside: avoid; }
+
+/* Ficha del hover/foco (fixed; left/top por CSSOM desde posicionFicha) */
+.tip { position: fixed; z-index: 50; left: 0; top: 0; max-width: 20rem; padding: var(--sp-2) var(--sp-3); background: var(--ink); color: var(--surface); border-radius: var(--radius); font: 400 var(--fs-xs)/1.45 var(--font-ui); pointer-events: none; overflow-wrap: anywhere; }
+.tip b { display: block; font-size: var(--fs-s); }
+.tip .ln { display: block; }
+.tip .tbar { display: block; height: .45rem; margin: .35rem 0; border: 1px solid var(--surface); background: repeating-linear-gradient(-45deg, var(--surface) 0 1px, transparent 1px 4px); }
+.tip .tbar i { display: block; height: 100%; background: var(--surface); }
+
+/* Pie del diagrama: leyenda plegada */
+.tlfoot { border-top: 1px solid var(--rule); position: relative; }
+.legend-d > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; padding: var(--sp-2) var(--sp-4); font-size: var(--fs-s); color: var(--ink-2); }
+.legend-d > summary::-webkit-details-marker { display: none; }
+.legend-d > summary::before { content: "▸"; font-size: .8em; }
+.legend-d[open] > summary::before { content: "▾"; }
+.legend-d > summary:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.legend { list-style: none; margin: 0; padding: 0 var(--sp-3) var(--sp-3); display: flex; flex-wrap: wrap; gap: var(--sp-2); font: 400 var(--fs-xs)/1.3 var(--font-ui); color: var(--ink); }
+.legend li { display: flex; align-items: center; gap: .45rem; padding: .3rem .55rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--bg); }
+.legend .sep { width: 1px; align-self: stretch; padding: 0; border: 0; background: var(--rule); margin: 0 var(--sp-1); }
+.legend .smp { --pc: var(--p1); font: 400 .75rem/1 var(--font-ui); color: var(--ink-2); white-space: nowrap; }
+.legend .s-ms { width: 3rem; height: 1rem; }
+.legend .s-ms i { width: 55%; }
+.s-flag { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.s-flag span { padding-right: .25rem; border-right: 1.5px solid var(--pc); line-height: 1; }
+.legend .s-pill { height: 1.25rem; }
+.s-now { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; color: var(--today); font-weight: 700; }
+.s-now::before { content: ""; width: 3px; height: 1.1rem; background: var(--today); }
+.s-debt { display: inline-block; width: 1.8rem; height: 5px; background: var(--late); }
+.s-track { padding: 0 .35rem 0 .25rem; border: 1px solid var(--pc); border-left-width: 3px; border-radius: var(--radius); background: var(--surface); line-height: 1.15rem; color: var(--ink); }
